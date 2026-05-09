@@ -1,0 +1,154 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>HalconServer</name>
+    </assembly>
+    <members>
+        <member name="T:PointMsg">
+            <summary>
+            检测结果描述
+            </summary>
+        </member>
+        <member name="T:HalconServer.MyClass.GQ.CIPG.A20DX">
+            <summary>
+            广汽A20 
+            </summary>
+        </member>
+        <member name="F:HalconServer.MyClass.GQ.CIPG.A20DX.State">
+            <summary>
+            State 0:未运行   State 1：运行中
+            </summary>
+        </member>
+        <member name="T:HalconServer.MyClass.GQ.CIPG.A02">
+            <summary>
+            A02实例
+            </summary>
+        </member>
+        <member name="T:HalconServer.MyClass.LN.AOI.AC3LableMissing">
+            <summary>
+            标签漏撕
+            </summary>
+        </member>
+        <member name="M:HalconServer.MyClass.LN.AOI.AC3.JT0806AC301(System.String,System.String)">
+            <summary>
+            铭牌信息
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.LN.AOI.AC3.JT0806AC302(System.String,System.String)">
+            <summary>
+            透气阀及标签漏撕检测
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.LN.AOI.AC3.JT0806AC303(System.String,System.String)">
+            <summary>
+            标签漏撕检测与透气阀检测分离,标签位置修改
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.LN.AOI.AC3.JT0806AC304(System.String,System.String)">
+            <summary>
+            获取所有标签信息
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="T:HalconServer.MyClass.LN.CCD.CcdBbgCn">
+            <summary>
+            自动站 BBG国版
+            </summary>
+        </member>
+        <member name="T:HalconServer.MyClass.MI.AOI.MI400V">
+            <summary>
+            400V程序
+            </summary>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI400V.JT0802MI40001(System.String,System.String)">
+            <summary>
+            等级验证，信息对比
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI400V.JT0802MI40003(System.String,System.String)">
+            <summary>
+            侧面标签及底部泡棉判断
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI400V.JT0802MI40004(System.String,System.String)">
+            <summary>
+            侧面标签及底部泡棉判断(无泡棉版本)
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI400V.JT0802MI40005(System.String,System.String)">
+            <summary>
+            高压标签(模板匹配)
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="T:HalconServer.MyClass.MI.AOI.MI800V">
+            <summary>
+            800V程序
+            </summary>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI800V.JT0802MI80001(System.String,System.String)">
+            <summary>
+            等级验证，信息对比
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI800V.JT0802MI80002(System.String,System.String)">
+            <summary>
+            橙色Ping针
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI800V.JT0802MI80003(System.String,System.String)">
+            <summary>
+            侧面标签及底部泡棉判断
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="M:HalconServer.MyClass.MI.AOI.MI800V.JT0802MI80004(System.String,System.String)">
+            <summary>
+            高压标签(模板匹配)
+            </summary>
+            <param name="PicPath"></param>
+            <param name="ResultPicPath"></param>
+            <returns></returns>
+        </member>
+        <member name="F:HalconServer.MyClass.XP.CIPG.D55A.State">
+            <summary>
+            State 0:未运行   State 1：运行中
+            </summary>
+        </member>
+        <member name="T:HalconServer.MsBbgCn">
+            <summary>
+            人工站 BBG国版
+            </summary>
+        </member>
+    </members>
+</doc>

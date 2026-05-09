@@ -1,0 +1,1250 @@
+﻿using EvtApp.Controller.Drivers;
+using EvtApp.Execption;
+using EvtApp.modle.Common;
+using EvtApp.Tools;
+using EvtApp.Ui.Common;
+using EvtApp.UI.Process;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.ServiceModel.Channels;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace EvtApp.Controller.Handles {
+
+
+    [Bean(Type = typeof(IProcessController), Name = nameof(PlcHandle))]
+    [StationType(StationType.H5uPlc)]
+    [ProcessController("PlcHandle", "Plc操作流程")]
+    public class PlcHandle : BaseDriverManager, IProcessController {
+
+        [ProcessHandler("WaitPlcMSignal", "等待多个PLC触发信号")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult WaitPlcMSignal(IProcedureContext context) {
+            
+            try {
+
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+
+                if (addrstr.Contains(',')) {
+
+                    var addrs = addrstr.Split(',');
+                    for (int i = 0; i < addrs.Length; i++) {
+
+                        var addr = int.Parse(addrs[i]);
+                        
+                        var ret = plc.ReadBool(new ParamValue("Addr", addr));
+                        if (ret.Success) {
+
+                            if ((bool)ret.Obj) {
+
+                                return new ProcessResult(context.CurrentProcIndex + 1);
+                            }
+
+                            UtilsTools.Delay(500);
+                        }
+                    }
+                }
+                else {
+                    var ret = plc.ReadBool(new ParamValue("Addr", int.Parse(addrstr)));
+                    if (ret.Success) {
+
+                        if ((bool)ret.Obj) {
+
+                            context.CurrentProc.Result = ProcessStatus.Pass;
+                            return new ProcessResult(context.CurrentProcIndex + 1);
+                        }
+
+                        UtilsTools.Delay(500);
+                    }
+                }
+
+                return new ProcessResult(context.CurrentProcIndex);
+            } 
+            catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WaitPlcSignal", "等待PLC触发信号")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult WaitPlcSignal(IProcedureContext context) {
+
+            try {
+
+                var addr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+                var ret = plc.ReadBool(new ParamValue("Addr", int.Parse(addr)));
+                if (ret.Success) {
+
+                    if ((bool)ret.Obj) {
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    UtilsTools.Delay(500);
+                }
+
+                return new ProcessResult(context.CurrentProcIndex);
+            } catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("ReadProductSn", "读取产品SN")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult ReadProductSn(IProcedureContext context) {
+            try {
+
+                var addr = int.Parse(context.CurrentProc.Param("Addr"));
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+                var count = 24;
+
+                var ret = plc.ReadString(new ParamValue("Addr", addr), new ParamValue("Count", count));
+                if (ret.Success) {
+
+                    var temp = (string)ret.Obj;
+                    if (temp.Length == 39)
+                    {
+
+                        context.StationInfo.ProductSn = temp;
+                        context.Log.LogInfo($"SN:{context.StationInfo.ProductSn}");
+
+                        context.CurrentProc.Result = ProcessStatus.Pass;
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    
+                } 
+                else {
+
+                    ErrHandle.SetErrStat(ErrorCode.ReadPlcErr);
+                    context.CurrentProc.Result = ProcessStatus.Error;
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+
+
+                return new ProcessResult(context.CurrentProcIndex);
+            } catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("ReadHigh", "读取模拟量高度")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult ReadHigh(IProcedureContext context) {
+            try {
+
+                var addr = int.Parse(context.CurrentProc.Param("Addr"));
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+
+                var ret = plc.ReadFloat(new ParamValue("Addr", addr));
+                if (ret.Success) {
+
+                    var temp = (float)ret.Obj;
+                    context.StationInfo.ScrewHigh = temp;
+
+                    context.CurrentProc.Result = ProcessStatus.Pass;
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                } else {
+
+                    ErrHandle.SetErrStat(ErrorCode.ReadPlcErr);
+                    context.CurrentProc.Result = ProcessStatus.Error;
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+            } catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("ReplyPlcMSignal", "响应PLC信号")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult ReplyPlcMSignal(IProcedureContext context) {
+            try {
+
+                var Value = 0;
+                var addr = int.Parse(context.CurrentProc.Param("Addr"));
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+                var failProcess = context.CurrentProc.Param("ErrorProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                Value = (context.Result == ProcessStatus.Fail) ? (Value = 77) : (Value = 99);
+
+                var ret = plc.WriteInt(new ParamValue("Addr", addr), new ParamValue("Count", Value));
+                if (ret.Success) {
+
+                    if (Value == 99) {
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    } 
+                    else {
+                        return new ProcessResult(failProcessIndex);
+                    }
+                } else {
+
+                    //ErrHandle.SetErrStat(ErrorCode.ReadPlcErr);
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+            } catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WaitPlcPassSignal", "等待PLC触发过站信号")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("NGAddr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("NGReplay", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult WaitPlcPassSignal(IProcedureContext context) {
+            try {
+
+                var addr = context.CurrentProc.Param("Addr").Value;
+                var ngaddr = context.CurrentProc.Param("NGAddr").Value;
+                var ngreplayaddr = context.CurrentProc.Param("NGReplay").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+
+                var ngret = plc.ReadBool(new ParamValue("Addr", int.Parse(ngaddr)));
+                if (ngret.Success) {
+
+                    if ((bool)ngret.Obj) {
+                        
+                        context.Result = ProcessStatus.Fail;
+                        
+                        plc.WriteInt(
+                            new ParamValue("Addr", int.Parse(ngreplayaddr)),
+                            new ParamValue("Value", 99)
+                            );
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                }
+
+                var ret = plc.ReadBool(new ParamValue("Addr", int.Parse(addr)));
+                if (ret.Success) {
+
+                    if ((bool)ret.Obj) {
+
+                        context.Result = ProcessStatus.Pass;
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                } 
+
+                return new ProcessResult(context.CurrentProcIndex);
+            } 
+            catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WritePlcMSignal", "PLC写入信号")]
+        [Param("DriverName", DataType.String, "H5U")]
+        [Param("Addr", DataType.String, "5600")]
+        [Param("Value", DataType.String, "5600")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult WritePlcMSignal(IProcedureContext context) {
+
+            try {
+
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+
+                var ret = plc.WriteInt(
+                    new ParamValue("Addr", int.Parse(addrstr)),
+                    new ParamValue("Value", int.Parse(context.CurrentProc.Param("Value"))));
+                if (ret.Success) {
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                UtilsTools.Delay(500);
+
+                return new ProcessResult(context.CurrentProcIndex);
+            } catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0) {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WaitPlcDSignal", "等待PLC信号")]
+        [Param("DriverName", DataType.String, "H5U")]
+        [Param("Addr", DataType.String, "5600")]
+        [Param("Value", DataType.String, "5600")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult WaitPlcDSignal(IProcedureContext context) {
+
+            try {
+
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+
+                var ret = plc.ReadInt( new ParamValue("Addr", int.Parse(addrstr)));
+                if (ret.Success) {
+                    
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value"))) {
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                    
+                }
+
+                UtilsTools.Delay(500);
+
+                return new ProcessResult(context.CurrentProcIndex);
+            } catch (Exception ex) {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0) {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+
+        [ProcessHandler("ReplyPlcPassResult", "响应PLC过站结果")]
+        [Param("DriverName", DataType.String, "H5U", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("OKReply", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("NGReply", DataType.String, "5600", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult ReplyPlcPassResult(IProcedureContext context)
+        {
+            try
+            {
+
+                var Value = 0;
+                var addr = int.Parse(context.CurrentProc.Param("Addr"));
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as HCPlcDriver;
+                var failProcess = context.CurrentProc.Param("ErrorProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                var okvalue = int.Parse(context.CurrentProc.Param("OKReply"));
+                var ngvalue = int.Parse(context.CurrentProc.Param("NGReply"));
+                Value = (context.Result == ProcessStatus.Fail) ? (Value = ngvalue) : (Value = okvalue);
+
+                var ret = plc.WriteInt(new ParamValue("Addr", addr), new ParamValue("Value", Value));
+                if (ret.Success)
+                {
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+                else
+                {
+
+                    //ErrHandle.SetErrStat(ErrorCode.ReadPlcErr);
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WaitFx3PlcSignal", "等待FX3PLC信号")]
+        [Param("DriverName", DataType.String, "plc")]
+        [Param("Addr", DataType.String, "R10")]
+        [Param("Value", DataType.String, "5600")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult WaitFx3PlcSignal(IProcedureContext context)
+        {
+
+            try
+            {
+
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                }
+
+                UtilsTools.Delay(500);
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0)
+                {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WriteFx3PlcSignal", "写入FX3PLC信号")]
+        [Param("DriverName", DataType.String, "plc")]
+        [Param("Addr", DataType.String, "R10")]
+        [Param("Value", DataType.String, "5600")]
+        [Param("NgValue", DataType.String, "5600")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult WriteFx3PlcSignal(IProcedureContext context)
+        {
+
+            try
+            {
+
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                int value = (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail) ? int.Parse(context.CurrentProc.Param("NgValue")): int.Parse(context.CurrentProc.Param("Value"));
+
+                var ret = plc.WriteDevice(
+                    new ParamValue("DeviceName", addrstr),
+                    new ParamValue("DValue", value));
+                if (ret.Success)
+                {
+                    if (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail) {
+                       
+                        var failProcess = context.CurrentProc.Param("ErrorProcess");
+                        var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                        if (failProcessIndex >= 0) { 
+                        
+                            return new ProcessResult(failProcessIndex);
+                        }
+                    }
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+
+                }
+
+                UtilsTools.Delay(500);
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0)
+                {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("ReadFX3ProductSn", "读取产品SN")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R1100", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult ReadFX3ProductSn(IProcedureContext context)
+        {
+            try
+            {
+
+                var addr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                int count = 100;
+
+                var ret = plc.ReadDeviceString(
+                    new ParamValue("DeviceName", addr),
+                    new ParamValue("CharCount",count),
+                    new ParamValue("BytesPerChar", 1),
+                    new ParamValue("TrimNull",true),
+                    new ParamValue("IsBigEndian",false)
+                    );
+                if (ret.Success)
+                {
+
+                    var temp = (string)ret.Obj;
+                    if (temp.Length == 39)
+                    {
+
+                        context.StationInfo.ProductSn = temp;
+                        context.StationInfo.ProductCode = temp.Substring(18, 9);
+                        context.Log.LogInfo($"SN:{context.StationInfo.ProductSn}");
+                        context.CurrentProc.Result = ProcessStatus.Pass;
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                }
+                else
+                {
+
+                    ErrHandle.SetErrStat(ErrorCode.ReadPlcErr);
+                    context.CurrentProc.Result = ProcessStatus.Error;
+                    
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("WirteFX3ProductSn", "写入产品SN")]
+        [Param("DriverName", DataType.String, "PLC", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R1100", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult WirteFX3ProductSn(IProcedureContext context)
+        {
+            try
+            {
+
+                var addr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+
+                var ret = plc.WriteDeviceStringEx(
+                    new ParamValue("DeviceName", addr),
+                    new ParamValue("StringValue", context.StationInfo.WaitWriteSN),
+                    new ParamValue("EncodingType", "ASCII"),
+                    new ParamValue("MaxLength", 0),
+                    new ParamValue("PadWithNulls", false),
+                    new ParamValue("IsBigEndian", false)
+                    );
+                if (ret.Success)
+                {
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+                else
+                {
+
+                    ErrHandle.SetErrStat(ErrorCode.ReadPlcErr);
+                    context.CurrentProc.Result = ProcessStatus.Error;
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("VisionSetFX3Offset", "读取产品SN")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "301", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "3011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "3012", Description = "The name of mes driver")]
+        [Param("VisionCmd", DataType.String, "P1T1", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult VisionSetFX3Offset(IProcedureContext context)
+        {
+            try
+            {
+
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var guidemsgs = context.CurrentProc.Param("VisionCmd").Value;
+
+                int XOffset = 0, YOffset = 0, AOffset = 0;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+
+                        //清理
+                        driver.TcpClientCleMsg();
+
+                        //Step2: 发送视觉检测
+                        var Msg = new ParamValue("Msg", guidemsgs);
+                        var res = driver.TcpClienSendMsg(Msg);
+                        if (!ret.Success)
+                        {
+
+                            MessageBox.Show($"引导视觉命令发送失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            context.Result = ProcessStatus.NoFound;
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        for (int i = 0; i < 5; i++)
+                        {
+                            UtilsTools.Delay(500);
+                            var tempmsg1 = driver.TcpClientGetMsg();
+                            if (tempmsg1.Success)
+                            {
+                                break;
+                            }
+                        }
+                       
+
+                        //Step3：处理视觉检测并发送偏移量
+                        var tempmsg = driver.TcpClientGetMsg();
+                        if (tempmsg.Success)
+                        {
+
+                            var msgs = JsonConvert.DeserializeObject<List<string>>(tempmsg.Message);
+                            for (int j = 0; j < msgs.Count; j++)
+                            {
+
+                                if (msgs[j].Contains("OK;0;0;"))
+                                {
+
+                                    var pmsg = msgs[j].Split(';');
+                                    var xp = double.Parse(pmsg[3]);
+                                    var yp = double.Parse(pmsg[4]);
+                                    var ap = double.Parse(pmsg[5]);
+
+                                    //Step4:计算偏移量
+                                    XOffset = (int)(xp * 1000);
+                                    YOffset = (int)(yp * 1000);
+                                    AOffset = (int)(ap * 1000);
+                                    
+                                    driver.TcpClientCleMsg();
+
+                                    context.Log.LogInfo($"{context.StationInfo.ProductSn},原始数据：{xp}；{yp}；{ap};plc设置：{XOffset}-{YOffset}-{AOffset}");
+
+
+                                    //Step5：写入plc
+                                    plc.WriteDobleDevice(
+                                         new ParamValue("DeviceName", "R20"),
+                                        new ParamValue("DValue", XOffset));
+
+                                    plc.WriteDobleDevice(
+                                         new ParamValue("DeviceName", "R22"),
+                                        new ParamValue("DValue", YOffset));
+
+                                    plc.WriteDobleDevice(
+                                         new ParamValue("DeviceName", "R24"),
+                                        new ParamValue("DValue", AOffset));
+
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                    );
+
+                                    return new ProcessResult(context.CurrentProcIndex + 1);
+                                }
+
+                                if (msgs[j].Contains("NG"))
+                                {
+
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                    );
+
+                                }
+
+                            }
+
+                            //清理
+                            driver.TcpClientCleMsg();
+                        }
+                        else
+                        {
+                            var from = new CountdownFrom(5, $"视觉引导未正确响应,重新尝试中...");
+                            from.ShowDialog();
+                          
+                        }
+
+                    }
+
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                MessageBox.Show($"{ex.StackTrace};{ex.Message}");
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+
+        [ProcessHandler("VisionCheck", "视觉检测")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "301", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "3011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "3012", Description = "The name of mes driver")]
+        [Param("VisionCmd", DataType.String, "P1T1", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult VisionCheck(IProcedureContext context)
+        {
+            try
+            {
+
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var guidemsgs = context.CurrentProc.Param("VisionCmd").Value;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+
+                        //清理
+                        driver.TcpClientCleMsg();
+
+                        //Step2: 发送视觉检测
+                        var Msg = new ParamValue("Msg", guidemsgs);
+                        var res = driver.TcpClienSendMsg(Msg);
+                        if (!ret.Success)
+                        {
+
+                            MessageBox.Show($"引导视觉命令发送失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            context.Result = ProcessStatus.NoFound;
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        UtilsTools.Delay(2000);
+
+                        //Step3：处理视觉检测并发送偏移量
+                        var tempmsg = driver.TcpClientGetMsg();
+                        if (tempmsg.Success)
+                        {
+
+                            var msgs = JsonConvert.DeserializeObject<List<string>>(tempmsg.Message);
+                            for (int j = 0; j < msgs.Count; j++)
+                            {
+
+                                if (msgs[j].Contains("OK"))
+                                {
+
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                    );
+
+                                    return new ProcessResult(context.CurrentProcIndex + 1);
+                                }
+
+                                if (msgs[j].Contains("NG"))
+                                {
+
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                    );
+
+                                }
+
+                            }
+
+                            //清理
+                            driver.TcpClientCleMsg();
+                        }
+                        else
+                        {
+                            var from = new CountdownFrom(5, $"视觉引导未正确响应,重新尝试中...");
+                            from.ShowDialog();
+                        }
+
+                    }
+
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                MessageBox.Show($"{ex.StackTrace};{ex.Message}");
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("Keyence3DwithPLCMeasure", "PLC与基恩士3D激光测量")]
+        [Param("Program", DataType.String, "1")]
+        [Param("WaitSeconds", DataType.String, "1")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "Keyence3D", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "1801", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "18011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "18012", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult Keyence3DwithPLCMeasure(IProcedureContext context)
+        {
+            try
+            {
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var DriverName = context.CurrentProc.Param("DriverName");
+                var program = int.Parse(context.CurrentProc.Param("Program"));
+                var waittime = int.Parse(context.CurrentProc.Param("WaitSeconds"));
+
+                if (driver == null)
+                {
+
+                    context.Message = $"TcpClientDriver {DriverName}：未配置，未找到！！！";
+                    ErrHandle.SendWarnMsg(context.Message, context.BasicConfig.Station);
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+                        //清除历史数据
+                        driver.TcpClientCleMsg();
+                        var failtimes = 0;
+                        bool isOK = false;
+
+                        //Step1:设置切换线激光程序
+                        var rangeCmd = new RangeCmd();
+                        rangeCmd.cmd = "TS" + program;
+                        if (!driver.Connected)
+                        {
+                            driver.Connect();
+                        }
+
+                        ret = driver.TcpClienSendMsg(new ParamValue("Msg", JsonConvert.SerializeObject(rangeCmd)));
+                        if (!ret.Success)
+                        {
+
+                            //通知
+                            ErrHandle.SendWarnMsg($"发送视觉检测失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        context.Log.LogInfo($"发送激光检测指令：{JsonConvert.SerializeObject(rangeCmd)}");
+                        do
+                        {
+
+                            var temp = driver.TcpClientGetMsg().Message;
+                            if (!string.IsNullOrEmpty(temp))
+                            {
+                                // 第一步：直接解析接收到的字符串
+                                string jsonString = temp; // 这里可能已经是正确的 JSON 字符串
+
+                                // 第二步：解析为字符串数组
+                                List<string> stringArray = JsonConvert.DeserializeObject<List<string>>(jsonString);
+
+                                // 第三步：解析每个内部 JSON 字符串
+                                List<Result> results = new List<Result>();
+
+                                foreach (string innerJson in stringArray)
+                                {
+                                    Result result = JsonConvert.DeserializeObject<Result>(innerJson);
+                                    if (result != null)
+                                    {
+                                        isOK = result.isOK;
+                                    }
+
+                                }
+                                break;
+                            }
+                            UtilsTools.Delay(100);
+
+                            if (failtimes > 0 && failtimes % 100 == 0)
+                            {
+
+                                MessageBox.Show("发送激光指令未响应");
+
+                                //客户端重连
+                                driver?.Disconnect();
+                                driver?.Connect();
+
+                                driver.TcpClienSendMsg(new ParamValue("Msg", JsonConvert.SerializeObject(rangeCmd)));
+
+                            }
+                            failtimes++;
+                        }
+                        while (failtimes / 100 <= 2);
+
+                        //Step2:等待激光测量完毕
+                        UtilsTools.Delay(waittime * 100);
+
+
+                        if (isOK)
+                        {
+
+                            //AlarmFrom alarm = new AlarmFrom(
+                            //            AlarmType.PointLaser_Measurement_Judge,
+                            //            context.StationInfo.Station,
+                            //            $"3D激光检测NG，请人工介入判定，如不合格或者无法调整请打不良!");
+                            //alarm.ShowDialog();
+
+                            //MessageBoxButtons messButton = MessageBoxButtons.YesNo;
+                            //var result = MessageBox.Show($"人工判定是否符合范围\n\r" +
+                            //    $"是 -------> 确认无误，系统正常进行下一步\n\r" +
+                            //    $"否 -------> 系统判定NG", "提示", messButton);
+                            //if (result == DialogResult.Yes)
+                            //{
+
+                            //    context.Result = ProcessStatus.Pass;
+                            //}
+                            //else
+                            //{
+
+                            //    var mes = new MesDriver();
+                            //    do
+                            //    {
+                            //        if (context.StationInfo.SpotCheck)
+                            //        {
+
+                            //            MessageBox.Show("点检产品无需过站");
+                            //            context.Log.LogInfo("点检产品无需过站：" + " SN：" + context.StationInfo.ProductSn);
+                            //            break;
+                            //        }
+                            //        var ress = mes.Sn_Pass_Staion(
+                            //            new ParamValue("ModelNo", context.StationInfo.Mo),
+                            //            new ParamValue("SerialNo", context.StationInfo.ProductSn),
+                            //            new ParamValue("Station", context.StationInfo.Station),
+                            //            new ParamValue("ResultStr", "NG"),
+                            //            new ParamValue("Ng_Code", "A01"),
+                            //            new ParamValue("Ng_Info", "3D激光测量异常，人工判定NG"),
+                            //            new ParamValue("PersonName", context.StationInfo.UnlockUser)
+                            //        );
+                            //        if (ress.Message.Contains("NG"))
+                            //        {
+
+                            //            MessageBox.Show($"打不良失败：{ress.Message}");
+                            //        }
+                            //        else
+                            //        {
+
+                            //            break;
+                            //        }
+                            //    }
+                            //    while (true);
+
+                            //    context.Result = ProcessStatus.Pass;
+
+                            //    return new ProcessResult(0);
+
+                            //}
+                            plc.WriteDevice(
+                                       context.CurrentProc.Param("ReAddr"),
+                                       new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                   );
+                            //UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);                          
+                        }
+                        else
+                        {
+                            plc.WriteDevice(
+                                      context.CurrentProc.Param("ReAddr"),
+                                      new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                  );
+                            //UtilsTools.SaveImage("NG", context.StationInfo.ProductSn);
+                        }
+                    }
+
+                }
+                else
+                {
+                    var from = new CountdownFrom(5, $"读取PLC检测点位未正确响应,重新尝试中...");
+                    from.ShowDialog();
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                ErrHandle.ReportWarn(ex);
+                UtilsTools.Delay(10000);
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+        }
+
+        [ProcessHandler("DetermineInspectionMode", "校验点检模式")]
+        [Param("DriverName", DataType.String, "plc")]
+        [Param("Addr", DataType.String, "R10")]
+        [Param("Interval", DataType.String, "12", Description = "点检周期")]
+        [Param("Value", DataType.String, "11", Description ="校验合格返回值")]
+        [Param("NgValue", DataType.String, "12", Description = "校验不合格返回值")]
+        [Param("TipsValue", DataType.String, "13", Description = "提示点检返回值")]
+        [Param("HaltValue", DataType.String, "14", Description = "强制点检返回值")]
+        [Param("SpotValue", DataType.String, "15", Description = "当前点检产品返回值")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult DetermineInspectionMode(IProcedureContext context)
+        {
+
+            try
+            {
+
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                int interval = int.Parse(context.CurrentProc.Param("Interval"));
+                int value = int.Parse(context.CurrentProc.Param("Value"));
+                int tipsValue = int.Parse(context.CurrentProc.Param("TipsValue"));
+                int haltValue = int.Parse(context.CurrentProc.Param("HaltValue"));
+                int ngValue = int.Parse(context.CurrentProc.Param("NgValue"));
+                int spotValue = int.Parse(context.CurrentProc.Param("SpotValue"));
+
+                var tools = new UtilsTools();
+                var database = tools.GetDatabaseDriver();
+                var failProcess = context.CurrentProc.Param("ErrorProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+
+                IDriverHandlerResult ret = new DriverHandlerResult(false);
+                if (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail)
+                {
+                    ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", ngValue));
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+                if (context.StationInfo.SpotCheck)
+                {
+
+                    //记录点检数据
+                    database.RecordSpotCheck(
+                        new ParamValue("ProductName", context.StationInfo.ProductName),
+                        new ParamValue("CheckName", "AOISoptCheck"),
+                        new ParamValue("CheckResult", "OK"));
+                    context.StationInfo.BackUpConfig = true;
+                    ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr),new ParamValue("DValue", spotValue));
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                var spotcheckresult = database.GetSpotCheck(
+                    new ParamValue("ProductName", context.StationInfo.ProductName),
+                    new ParamValue("CheckName", "AOISoptCheck"));
+                if (spotcheckresult.Success)
+                {
+
+                    double minutes = 10000000000000;
+                    var time = DateTime.Now;
+
+                    List<SpotCheckModle> spotchecks = JsonConvert.DeserializeObject<List<SpotCheckModle>>(spotcheckresult.Message);
+                    for (int i = 0; i < spotchecks.Count; i++)
+                    {
+
+                        var temp = (DateTime.Now - spotchecks[i].CheckTime).TotalMinutes;
+                        if (temp < minutes)
+                        {
+                            minutes = temp;
+                            time = spotchecks[i].CheckTime;
+                        }
+                    }
+
+                    if (minutes >= (interval-1) * 60 
+                        && minutes < interval * 60)
+                    {
+                        context.Log.LogInfo($"最近有点检时间：{time},至今：{minutes / 60}H 记录，提示点检");
+                        ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr),new ParamValue("DValue", tipsValue));
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+
+                    }
+
+                    if (minutes >= interval * 60)
+                    {
+
+                        context.Log.LogInfo($"最近有点检时间：{time},至今：{minutes / 60}H 记录，强制点检");
+                        ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", haltValue));
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    context.Log.LogInfo($"最近有点检时间：{time},至今：{minutes / 60}H 记录，无需点检");
+                    ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", value));
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+
+                }
+                else
+                {
+
+                    MessageBox.Show($"查询点检记录失败：{spotcheckresult.Message}");
+                }
+
+
+                UtilsTools.Delay(500);
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0)
+                {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+    }
+}

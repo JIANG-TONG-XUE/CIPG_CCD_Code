@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>hzevt.Public.Client.Helper</name>
+    </assembly>
+    <members>
+        <member name="M:hzevt.Public.Client.Helper.RemotingHelper.SyncEquipMentInstantInfo(hzevt.Public.Model.Model.EquipMentInstantInfo)">
+            <summary>
+            同步工站信息到50.18的缓存
+            </summary>
+            <param name="eqinfo"></param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Client.Helper.RemotingHelper.GetEquipMentInstantInfo">
+            <summary>
+            获取50.18缓存中所有的设备
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Client.Helper.RemotingHelper.GetEquipmentInstance(System.String)">
+            <summary>
+            获取50.18缓存中某个工站的及时信息
+            </summary>
+            <param name="workcenter"></param>
+            <returns></returns>
+        </member>
+    </members>
+</doc>
