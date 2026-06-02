@@ -56,7 +56,17 @@ namespace EvtApp.Controller.Handles {
             try {
 
                 var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                if (failProcessIndex < 0)
+                {
 
+                    failProcessIndex = context.CurrentProcIndex;
+                }
+               if( context.CurrentProc.Result == ProcessStatus.NoFound)
+                {
+                    context.CurrentProc.Result = ProcessStatus.Found;
+                }
                 //发送打印请求
                 if (!sendprint) {
                     
@@ -72,7 +82,6 @@ namespace EvtApp.Controller.Handles {
                         sendprint = true;
                     }
                 }
-
                 if (failTimes++ >= 30) {
 
                     //通知&报警
@@ -96,8 +105,13 @@ namespace EvtApp.Controller.Handles {
                         failTimes = 0;
                         return new ProcessResult(context.CurrentProcIndex + 1);
                     }
-
-                    failTimes = 0;
+                    else
+                    {
+                        failTimes = 0;
+                        context.CurrentProc.Result = ProcessStatus.NoFound;
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+         
                 }
 
                 UtilsTools.Delay(1000);
@@ -137,6 +151,101 @@ namespace EvtApp.Controller.Handles {
             }
         }
 
+        [ProcessHandler("LabelPrintV2", "标签打印，取消弹窗确认")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "next process if fail")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult LabelPrintV2(IProcedureContext context)
+        {
+            try
+            {
+
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                if (failProcessIndex < 0)
+                {
+
+                    failProcessIndex = context.CurrentProcIndex;
+                }
+                //步骤状态还原
+                if (context.CurrentProc.Result == ProcessStatus.NoFound)
+                {
+                    context.CurrentProc.Result = ProcessStatus.Found;
+                }
+                //发送打印请求
+                if (!sendprint)
+                {
+
+                    var Msg = new ParamValue("Msg", $"print;{context.StationInfo.ProductSn}");
+                    var ret = driver.TcpClienSendMsg(Msg);
+                    if (!ret.Success)
+                    {
+
+                        //通知
+                        ErrHandle.SendWarnMsg($"发送打印失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+                    else
+                    {
+                        sendprint = true;
+                    }
+                }
+                if (failTimes++ >= 30)
+                {
+
+                  
+                    failTimes = 0;
+                    context.CurrentProc.Result = ProcessStatus.NoFound;
+                    context.Log.LogInfo($"打印失败");
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+
+                }
+
+                UtilsTools.Delay(1000);
+
+                //判断是否打印完成
+                var res = driver.TcpClientGetMsg();
+                if (res.Success)
+                {
+                    var msgs = JsonConvert.DeserializeObject<List<string>>(res.Message);
+                    for (int j = 0; j < msgs.Count; j++)
+                    {
+                        if (msgs[j].Contains("SUCCESS;"))
+                        {
+
+                            var tem = msgs[j].Split(';');
+
+                            context.StationInfo.ProductSn = tem[1];
+                            driver.TcpClientDelMsg(new ParamValue("Msg", msgs[j]));
+                            sendprint = false;
+                            failTimes = 0;
+
+                            return new ProcessResult(context.CurrentProcIndex + 1);
+                        }
+                    }
+                }
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0)
+                {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                ErrHandle.ReportWarn(ex);
+                Thread.Sleep(1000);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
         [ProcessHandler("LabelChange", "标签转换")]
         [Param("TcpClient", DataType.String, "TcpClient", Description = "next process if fail")]
         [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
@@ -152,15 +261,18 @@ namespace EvtApp.Controller.Handles {
                 if (!database.GetPassProduct(new ParamValue("ProductSN", context.StationInfo.ProductSn))) {
 
                     tools.SetAlarm(false, false, true, true);
-                    MessageBox.Show($"未查询到该{context.StationInfo.ProductSn}, 在本机的作业记录，无法进行条码转换。");
+                    MessageBoxButtons messButton = MessageBoxButtons.OKCancel;
+                    DialogResult result = MessageBox.Show($"未查询到该{context.StationInfo.ProductSn}, 在本机的作业记录，请确认，确认后进行条码转换，取消则直接放行。", "提示", messButton);
+                   if (result == DialogResult.Cancel) {
+                        tools.SetAlarm(true, false, false, false);
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                   
+                    //return new ProcessResult(context.CurrentProcIndex + 1);
+                }
                     tools.SetAlarm(true, false, false, false);
-
-                    return new ProcessResult(context.CurrentProcIndex + 1);
-                } 
-                else {
-
                     //发送打印请求
-                    driver.TcpClientCleMsg();
+                     driver.TcpClientCleMsg();
                     var Msg = new ParamValue("Msg", $"print;{context.StationInfo.ProductSn}");
                     var ret = driver.TcpClienSendMsg(Msg);
                     context.Log.LogInfo($"发送条码转换请求：print;{context.StationInfo.ProductSn}；状态：{ret.Success}");
@@ -175,7 +287,6 @@ namespace EvtApp.Controller.Handles {
 
                     var from = new CountdownFrom(5,"回流产品，条码转换中...");
                     from.ShowDialog();
-                }
 
                 do {
 
@@ -185,12 +296,12 @@ namespace EvtApp.Controller.Handles {
 
                         //通知&报警
                         ErrHandle.SendWarnMsg($"接收转换完成通知超时：{failTimes / 10} S,请检查标签是否转换完成", context.BasicConfig.Station);
-                        AlarmFrom from = new AlarmFrom(AlarmType.LablePrintNG,
+                        AlarmFrom from1 = new AlarmFrom(AlarmType.LablePrintNG,
                             context.BasicConfig.Station,
                             $"接收转换完成通知超时，请确认标签转换完成是否完成，" +
                             $"如果转换完成请点击确认,系统继续下一步，并重置连接;" +
                             $"如果未完成，建议联系测试工程部，并重开软件");
-                        from.ShowDialog();
+                        from1.ShowDialog();
 
                         //如果标签打印完成，可以直接判定跳入下一步取标签
                         MessageBoxButtons messButton = MessageBoxButtons.YesNo;

@@ -501,14 +501,16 @@ namespace EvtApp.Controller.Handles {
 
                 var addrstr = context.CurrentProc.Param("Addr").Value;
                 var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
-                int value = (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail) ? int.Parse(context.CurrentProc.Param("NgValue")): int.Parse(context.CurrentProc.Param("Value"));
+                int value = (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail || context.Result == ProcessStatus.NoFound) ? int.Parse(context.CurrentProc.Param("NgValue")): int.Parse(context.CurrentProc.Param("Value"));
 
                 var ret = plc.WriteDevice(
                     new ParamValue("DeviceName", addrstr),
                     new ParamValue("DValue", value));
                 if (ret.Success)
                 {
-                    if (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail) {
+                    if (context.Result == ProcessStatus.NG 
+                        || context.Result == ProcessStatus.Fail
+                             || context.Result == ProcessStatus.NoFound) {
                        
                         var failProcess = context.CurrentProc.Param("ErrorProcess");
                         var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
@@ -631,6 +633,7 @@ namespace EvtApp.Controller.Handles {
                     );
                 if (ret.Success)
                 {
+                    context.StationInfo.WaitWriteSN = string.Empty;
 
                     return new ProcessResult(context.CurrentProcIndex + 1);
                 }
@@ -1120,7 +1123,7 @@ namespace EvtApp.Controller.Handles {
 
         [ProcessHandler("DetermineInspectionMode", "校验点检模式")]
         [Param("DriverName", DataType.String, "plc")]
-        [Param("Addr", DataType.String, "R10")]
+        [Param("Addr", DataType.String, "R1")]
         [Param("Interval", DataType.String, "12", Description = "点检周期")]
         [Param("Value", DataType.String, "11", Description ="校验合格返回值")]
         [Param("NgValue", DataType.String, "12", Description = "校验不合格返回值")]
@@ -1225,6 +1228,117 @@ namespace EvtApp.Controller.Handles {
 
                 UtilsTools.Delay(500);
 
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0)
+                {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+
+        [ProcessHandler("ReadAlarmInfo", "读取报警信息")]
+        [Param("DriverName", DataType.String, "plc")]
+        [Param("MainAddr", DataType.String, "R1003")]
+        [Param("DescAddr", DataType.String, "R1004")]
+        [Param("AgainAddr", DataType.String, "M1214")]
+        [Param("NGAddr", DataType.String, "M1215")]
+        [Param("OKAddr", DataType.String, "M1227")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult ReadAlarmInfo(IProcedureContext context)
+        {
+
+            try
+            {
+
+                var mainAddrStr = context.CurrentProc.Param("MainAddr").Value;
+                var descAddrStr = context.CurrentProc.Param("DescAddr").Value;
+                var againAddrStr = context.CurrentProc.Param("AgainAddr").Value;
+                var ngAddrStr = context.CurrentProc.Param("NGAddr").Value;
+                var okAddrStr = context.CurrentProc.Param("OKAddr").Value;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", mainAddrStr));
+                AlarmMessageUtils alarmUtils = new AlarmMessageUtils();
+                if (ret.Success)
+                {
+
+                    int alarmCode = (int)ret.Obj;
+                    // 没有报警
+                    if (alarmCode == 0)
+                    {
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    string alarmMessage = alarmUtils.GetAlarmMessage(alarmCode);
+
+                    // 1004需要读取描述地址获取具体原因
+                    if (alarmCode == 1004)
+                    {
+                        var descRet = plc.ReadDevice(new ParamValue("DeviceName", descAddrStr));
+                        if (descRet.Success)
+                        {
+                            int detailCode = (int)descRet.Obj;
+                            string detailMessage = alarmUtils.GetDetailMessageFor1004(detailCode);
+                            alarmMessage = $"{alarmMessage} - {detailMessage}";
+                        }
+                    }
+
+                    context.Log.LogInfo($"获取到报警信息{alarmMessage}");
+                    // 弹窗报警
+                    AlarmFrom alarm = new AlarmFrom(
+                        AlarmType.Visual_Inspection_NG,
+                        context.StationInfo.Station,
+                        alarmMessage);
+                    alarm.ShowDialog();
+                    MessageBoxButtons messButton = MessageBoxButtons.OKCancel;
+                    DialogResult result = MessageBox.Show($"解锁后，请确认流程是否异常：\n\r" +
+                        $"确认 ---> 重测或打不良\n\r" +
+                        $"取消 ---> 人工判定OK", "提示", messButton);
+                    if (result == DialogResult.OK)
+                    {
+                        DialogResult resultAgain = MessageBox.Show($"是否进行重测：\n\r" +
+                      $"确认 ---> 重测\n\r" +
+                      $"取消 ---> 打不良", "提示", messButton);
+                        if (resultAgain != DialogResult.OK)
+                        {
+                            ret = plc.WriteDevice(new ParamValue("DeviceName", ngAddrStr), new ParamValue("MValue", 1));
+                            context.Log.LogInfo($"写入ng寄存器{ngAddrStr}：1，写入结果{ret.Success}");
+                        }
+                        else
+                        {
+                            ret = plc.WriteDevice(new ParamValue("DeviceName", againAddrStr), new ParamValue("MValue", 1));
+                            context.Log.LogInfo($"写入重测寄存器{againAddrStr}：1，写入结果{ret.Success}");
+                        }
+
+                           
+                    }
+                    else
+                    {
+
+                        ret = plc.WriteDevice(new ParamValue("DeviceName", okAddrStr), new ParamValue("MValue", 1));
+                        context.Log.LogInfo($"写入ok寄存器{okAddrStr}：1，写入结果{ret.Success}");
+                    }
+                
+                    UtilsTools.Delay(500);
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                UtilsTools.Delay(500);
                 return new ProcessResult(context.CurrentProcIndex);
             }
             catch (Exception ex)

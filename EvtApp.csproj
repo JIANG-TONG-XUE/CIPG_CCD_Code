@@ -421,6 +421,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <None Include="Properties\AssemblyInfo.template.cs" />
+    <Compile Include="Tools\AlarmMessage.cs" />
     <Compile Include="Tools\AlarmType.cs" />
     <Compile Include="Tools\chatHelps.cs" />
     <Compile Include="Tools\CRC.cs" />

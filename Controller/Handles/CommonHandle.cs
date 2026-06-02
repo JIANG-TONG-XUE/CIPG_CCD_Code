@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -468,6 +469,7 @@ namespace EvtApp.Controller.Handles {
                 if (!string.IsNullOrEmpty(from.ProductSN)) {
 
                     context.StationInfo.WaitWriteSN = from.ProductSN;
+                    context.Log.LogInfo("扫码成功：" + from.ProductSN);
                 }
 
                 return new ProcessResult(context.CurrentProcIndex + 1);
@@ -846,5 +848,200 @@ namespace EvtApp.Controller.Handles {
                 return new ProcessResult(errorProcessIndex);
             }
         }
+
+        [ProcessHandler("UploadImageFiles", "上传图片视频文档")]
+        [Param("RootPath", DataType.String, "", Description = "根目录路径")]
+        [Param("BatchSize", DataType.Int32, "50", Description = "每次轮询上传数量")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+
+        public IProcessResult UploadImageFiles(IProcedureContext context)
+        {
+            try
+            {
+                string rootPath = context.CurrentProc.Param("RootPath").Val<string>();
+                int batchSize = context.CurrentProc.Param("BatchSize").Val<int>();
+                if (batchSize <= 0) batchSize = 10;
+
+                if (string.IsNullOrEmpty(rootPath) || !Directory.Exists(rootPath))
+                {
+                    context.Log.LogError($"根目录不存在: {rootPath}");
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                var evtdriver = new EvtDriver();
+                var filesToUpload = new List<ImagesModle>();
+
+                // 局部递归函数
+                void ScanDirectory(string currentPath)
+                {
+                    try
+                    {
+                        foreach (var file in Directory.GetFiles(currentPath))
+                        {
+                            string ext = Path.GetExtension(file).ToLower();
+                            if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".bmp" ||
+                                ext == ".mp4" || ext == ".avi" || ext == ".mov" || ext == ".txt")
+                            {
+
+                                string fileName = Path.GetFileName(file);
+                                string sn = null;
+
+                                // 情况1：从文件名中提取SN（格式：V1.0-EVT-xxx_时间戳）
+                                var match = Regex.Match(fileName, @"(V1\.0-EVT-\d+)(?=_)");
+                                if (match.Success)
+                                {
+                                    sn = match.Groups[1].Value;
+                                }
+                                else
+                                {
+                                    // 情况2：从路径中提取SN（SN作为文件夹名）
+                                    var dirs = file.Split(Path.DirectorySeparatorChar);
+                                    foreach (var dir in dirs)
+                                    {
+                                        match = Regex.Match(dir, @"(V1\.0-EVT-\d+)");
+                                        if (match.Success)
+                                        {
+                                            sn = match.Groups[1].Value;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (!string.IsNullOrEmpty(sn))
+                                {
+                                    DateTime time = File.GetLastWriteTime(file);
+                                    if ((DateTime.Now - time) < new TimeSpan(1,0,0))
+                                    {
+                                        continue;
+                                    }
+                                    int type = ext == ".mp4" || ext == ".avi" || ext == ".mov" ? 1 : (ext == ".txt" ? 2 : 0);
+                                    filesToUpload.Add(new ImagesModle
+                                    {
+                                        Path = file,
+                                        ProductSn = sn,
+                                        Code = sn,
+                                        Station =context.StationInfo.Station,
+                                        Time = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss"),
+                                        Type = type
+                                    });
+                                }
+                            }
+                        }
+
+                        foreach (var dir in Directory.GetDirectories(currentPath))
+                        {
+                            ScanDirectory(dir);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        context.Log.LogError($"扫描失败: {currentPath}, {ex.Message}");
+                    }
+                }
+
+                // 开始扫描
+                ScanDirectory(rootPath);
+
+                if (filesToUpload.Count == 0)
+                {
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                // 只取一批文件上传
+                var batch = filesToUpload.Take(batchSize).ToList();
+                context.Log.LogInfo($"本次轮询找到 {filesToUpload.Count} 个文件，将上传 {batch.Count} 个");
+
+                int successCount = 0;
+                foreach (var file in batch)
+                {
+                    try
+                    {
+                        if (!File.Exists(file.Path)) continue;
+
+                        var res = evtdriver.UploadSystemFileV2(new ParamValue("ParamStr", JsonConvert.SerializeObject(file)));
+                        if (res.Success)
+                        {
+                            successCount++;
+                            File.Delete(file.Path);
+                            context.Log.LogInfo($"上传成功并删除: {file.Path}");
+                        }
+                        else
+                        {
+                            context.Log.LogError($"上传失败: {file.Path}, {res.Message}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        context.Log.LogError($"上传异常: {file.Path}, {ex.Message}");
+                    }
+                }
+
+                context.Log.LogInfo($"本次上传完成: 成功={successCount}, 失败={batch.Count - successCount}");
+
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+
+            }
+            catch (Exception ex)
+            {
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("DeleteEmptyFolders", "删除空文件夹")]
+        [Param("RootPath", DataType.String, "", Description = "根目录路径")]
+        [Param("DaysTokeep ", DataType.Int32, "7", Description = "保留天数")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+
+        public IProcessResult DeleteEmptyFolders(IProcedureContext context)
+        {
+            try
+            {
+                string rootPath = context.CurrentProc.Param("RootPath").Val<string>();
+                int daysTokeep = context.CurrentProc.Param("DaysTokeep").Val<int>();
+                if (daysTokeep <= 0) daysTokeep = 7;
+
+                if (string.IsNullOrEmpty(rootPath) || !Directory.Exists(rootPath))
+                {
+                    context.Log.LogError($"根目录不存在: {rootPath}");
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                // 只删除超过7天的空文件夹
+                foreach (var dir in Directory.GetDirectories(rootPath, "*", SearchOption.AllDirectories))
+                {
+                    var dirInfo = new DirectoryInfo(dir);
+                    if (dirInfo.CreationTime < DateTime.Now.AddDays(-daysTokeep) &&
+                        !Directory.EnumerateFileSystemEntries(dir).Any())
+                    {
+                        context.Log.LogError($"删除目录: {dir}");
+                        Directory.Delete(dir);
+                    }
+                }
+
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+
+            }
+            catch (Exception ex)
+            {
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
     }
 }
