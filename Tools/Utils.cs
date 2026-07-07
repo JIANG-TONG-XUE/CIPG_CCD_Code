@@ -994,7 +994,6 @@ namespace EvtApp.Tools
                 string aimPath = Path.Combine(@"E:\Image\" + type, date, day, sn, time);
                 CopyFolder(sourcePath, aimPath);
 
-
               
             }
             catch (Exception ex)

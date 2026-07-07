@@ -2297,6 +2297,16 @@
             名称
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.WorkProduceMaterial.isWeight">
+            <summary>
+            该物料是否需要称重 1是 0否
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WorkProduceMaterial.originalWeight">
+            <summary>
+            前端字段
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.WorkProduceStep">
             <summary>
             工序步骤
@@ -2349,7 +2359,7 @@
         </member>
         <member name="P:hzevt.Public.Model.Model.WorkProduceStep.TAKEQTY">
             <summary>
-            拿去数量
+            拿取数量
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.WorkProduceStep.MATERIALNAME">
@@ -2690,6 +2700,11 @@
         <member name="F:hzevt.Public.Model.Model.WorkProduceStepType.CheckAOI">
             <summary>
             选焊检查
+            </summary>
+        </member>
+        <member name="F:hzevt.Public.Model.Model.WorkProduceStepType.FixtureBind">
+            <summary>
+            工装绑定
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.WorkshopAuthority.ALEVEL">
@@ -3297,6 +3312,11 @@
             自动生成，由设备类别（3位ID），故障类别（2位ID），故障等级（1位），和自动序号（4位）组成
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.FaultCode.ISQRCODE">
+            <summary>
+            是否扫码解锁 1是 0否
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.FaultCodeAuthority">
             <summary>
             故障代码所需权限
@@ -3325,6 +3345,11 @@
         <member name="P:hzevt.Public.Model.Model.EquipmentMessage.FAULTDESCRIPTION">
             <summary>
             故障描述
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentMessage.newdescription">
+            <summary>
+            上位机上传的故障描述
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.EquipmentMessage.REMARK">
@@ -3375,6 +3400,16 @@
         <member name="P:hzevt.Public.Model.Model.EquipmentMessage.ISNEEDIMG">
             <summary>
             是否需要上传照片 1是 0否 默认否
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentMessage.ISQRCODE">
+            <summary>
+            是否需要线长扫码 1是 0否
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentMessage.ISPRODUCTOK">
+            <summary>
+            是否产品OK 1OK 2NG -1未选择
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.EquipmentMessageSum">
@@ -5712,6 +5747,46 @@
             双组份胶高值下限
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV1_1">
+            <summary>
+            分支1偏移值1
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV1_2">
+            <summary>
+            分支1偏移值2
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV1_3">
+            <summary>
+            分支1偏移值3
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV1_4">
+            <summary>
+            分支1偏移值4
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV1_5">
+            <summary>
+            分支1偏移值5
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV2_1">
+            <summary>
+            分支2偏移值1
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV2_2">
+            <summary>
+            分支2偏移值2
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.GlueHeightWidthRecord.DEV2_3">
+            <summary>
+            分支2偏移值3
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.ValvePressureRecord">
             <summary>
             透气阀安装按压力记录
@@ -5942,6 +6017,11 @@
             结果 1合格 2不合格
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.PlateAngleRecord.PLATESORT">
+            <summary>
+            铜牌序号
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.VsiualCheckReocrd">
             <summary>
             视觉点检记录
@@ -5970,6 +6050,91 @@
         <member name="P:hzevt.Public.Model.Model.VsiualCheckReocrd.RESULT">
             <summary>
             结果 1合格 2不合格
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.ThreeDLineRecord">
+            <summary>
+            3D线扫数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.WORKCENTER_ID">
+            <summary>
+            工站ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.WORKCENTER_CODE">
+            <summary>
+            工站编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.WORKCENTER_NAME">
+            <summary>
+            工站名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.PRODUCTCODE">
+            <summary>
+            料号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.PRODUCTSN">
+            <summary>
+            SN
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.ORDERCODE">
+            <summary>
+            工单号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.CREATETIME">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.SINGLEVALUE1">
+            <summary>
+            单组份1号点体积
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.SINGLEVALUE2">
+            <summary>
+            单组份2号点体积
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.SINGLEVALUE3">
+            <summary>
+            单组份3号点体积
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.DOUBLEVALUE1">
+            <summary>
+            双组份1号点体积
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.DOUBLEVALUE2">
+            <summary>
+            双组份2号点体积
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ThreeDLineRecord.DOUBLEVALUE3">
+            <summary>
+            双组份3号点体积
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.PressureCheckRecord">
+            <summary>
+            压力点检数据
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.PressureCheckRecordDetail">
+            <summary>
+            压力点检数据明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.PressureCheckRecordDetail.DATATYPE">
+            <summary>
+            1左压力 2右压力
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.EquipmentRepairRecordV2">
@@ -6042,6 +6207,11 @@
             发生位置
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.QUESTIONDESCRIPTION">
+            <summary>
+            问题描述
+            </summary>
+        </member>
         <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.REASON">
             <summary>
             原因分析
@@ -6077,14 +6247,85 @@
             关联照片
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.EQIMGS">
+            <summary>
+            关联照片
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.OUTIMGS">
+            <summary>
+            关联照片
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.OUTEQIMGS">
+            <summary>
+            关联照片
+            </summary>
+        </member>
         <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.REMARK">
             <summary>
             备注
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.ISNEEDREPAIR">
+            <summary>
+            是否需要维修/是否需要计入维修数据统计
+            </summary>
+        </member>
         <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.details">
             <summary>
             备件明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordV2.estate">
+            <summary>
+            自动根据维修人字段是否为空判断
+            0待设备确认 1已完成
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.MTTRMTBFData">
+            <summary>
+            MTTR和MTBF数据模型
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.mttr_second">
+            <summary>
+            MTTR(秒)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.mtbf_second">
+            <summary>
+            MTBF(秒)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.availability">
+            <summary>
+            可用性
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.allerrorcount">
+            <summary>
+            总故障次数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.maxrepairtime_second">
+            <summary>
+            最长修复时间(秒)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.minrepairtime_second">
+            <summary>
+            最短修复时间(秒)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.allruntime_second">
+            <summary>
+            总运行时长(秒)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.MTTRMTBFData.details">
+            <summary>
+            设备维修明细信息
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.EquipmentRepairRecordEquipmentDetail">
@@ -6130,6 +6371,271 @@
         <member name="P:hzevt.Public.Model.Model.EquipmentRepairRecordEquipmentDetail.REMARK">
             <summary>
             备注
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.EquipmentInspectionPlan">
+            <summary>
+            设备点检计划（新）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKSHOP_ID">
+            <summary>
+            车间ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKSHOP_CODE">
+            <summary>
+            车间编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKSHOP_NAME">
+            <summary>
+            车间名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKLINE_ID">
+            <summary>
+            产线ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKLINE_CODE">
+            <summary>
+            产线编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKLINE_NAME">
+            <summary>
+            产线名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKCENTER_ID">
+            <summary>
+            工站ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKCENTER_CODE">
+            <summary>
+            工站编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.WORKCENTER_NAME">
+            <summary>
+            工站名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.NAME">
+            <summary>
+            计划名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.DESCRIPTION">
+            <summary>
+            计划描述
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.CREATETIME">
+            <summary>
+            计划创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.UPDATETIME">
+            <summary>
+            更新时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.UPDATEUSER_USERID">
+            <summary>
+            更新人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.UPDATEUSER_USERNAME">
+            <summary>
+            更新人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.CYCLE">
+            <summary>
+            点检周期
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.FACETYPE">
+            <summary>
+            面别
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.details">
+            <summary>
+            点检计划明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlan.checkitems">
+            <summary>
+            点检项集合
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.EquipmentInspectionPlanDetail">
+            <summary>
+            设备点检计划明细（新）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlanDetail.EQINSPECTIONPLAN_ID">
+            <summary>
+            生产点检计划ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlanDetail.CHECKITEM_ID">
+            <summary>
+            点检项ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlanDetail.SORT">
+            <summary>
+            点检项序号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionPlanDetail.ISCOMMON">
+            <summary>
+            1通用 0非通用
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.EquipmentInspectionRecord">
+            <summary>
+            生产点检记录
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.CREATETIME">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.WORKLINE_ID">
+            <summary>
+            产线ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.WORKLINE_CODE">
+            <summary>
+            产线编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.WORKLINE_NAME">
+            <summary>
+            产线名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.PRODUCTCODE">
+            <summary>
+            产品料号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.FIRSTSN">
+            <summary>
+            首件SN
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.LASTSN">
+            <summary>
+            末件SN
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.STATUS">
+            <summary>
+            状态  0进行中 1完成  2中止  
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecord.details">
+            <summary>
+            明细
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail">
+            <summary>
+            设备点检记录（新）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.EQINSPECTIONRECORD_ID">
+            <summary>
+            点检记录ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.TYPE">
+            <summary>
+            1首件 2巡检 3末件
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.CREATETIME">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.QUALITYUSER_USERID">
+            <summary>
+            品质确认人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.QUALITYUSER_USERNAME">
+            <summary>
+            品质确认人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.STATUS">
+            <summary>
+            0进行中 1合格 2不合格 
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.REMARK">
+            <summary>
+            备注
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionRecordDetail.inspections">
+            <summary>
+            首末巡检单
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.EquipmentInspection">
+            <summary>
+            工站点检单
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.EquipmentInspectionDetail">
+            <summary>
+            工站点检单明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.EquipmentInspectionDetail.RESULT">
+            <summary>
+            1合格 2不合格 3不涉及
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.EVTMap">
@@ -6425,6 +6931,11 @@
             </summary>
             <param name="issave">获取数据后是否录入记录</param>
             <returns></returns>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.HKCamera.SORT">
+            <summary>
+            -2停用 -1正常但未使用 其他数字表示显示在看板上的顺序
+            </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.OEEBasicData.WEEK">
             <summary>
@@ -7109,6 +7620,286 @@
         <member name="P:hzevt.Public.Model.Model.FixtureMaintanceSonInfo.state">
             <summary>
             1完成保养 0待保养 2即将要保养
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.FixtureInspectionPlan">
+            <summary>
+            工装点检计划
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKSHOP_ID">
+            <summary>
+            车间ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKSHOP_CODE">
+            <summary>
+            车间编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKSHOP_NAME">
+            <summary>
+            车间名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKLINE_ID">
+            <summary>
+            产线ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKLINE_CODE">
+            <summary>
+            产线编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKLINE_NAME">
+            <summary>
+            产线名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKCENTER_ID">
+            <summary>
+            工站ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKCENTER_CODE">
+            <summary>
+            工站编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.WORKCENTER_NAME">
+            <summary>
+            工站名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.NAME">
+            <summary>
+            计划名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.DESCRIPTION">
+            <summary>
+            计划描述
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.CREATETIME">
+            <summary>
+            计划创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.UPDATETIME">
+            <summary>
+            更新时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.UPDATEUSER_USERID">
+            <summary>
+            更新人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.UPDATEUSER_USERNAME">
+            <summary>
+            更新人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.CYCLE">
+            <summary>
+            点检周期
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.FACETYPE">
+            <summary>
+            面别
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.details">
+            <summary>
+            点检计划明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlan.checkitems">
+            <summary>
+            点检项集合
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.FixtureInspectionPlanDetail">
+            <summary>
+            工装点检计划明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlanDetail.FINSPECTIONPLAN_ID">
+            <summary>
+            生产点检计划ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlanDetail.CHECKITEM_ID">
+            <summary>
+            点检项ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlanDetail.SORT">
+            <summary>
+            点检项序号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlanDetail.OPTIONS">
+            <summary>
+            NG时的选项
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionPlanDetail.ISCOMMON">
+            <summary>
+            1通用 0非通用
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.FixtureInspectionRecord">
+            <summary>
+            工装点检记录
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.CREATETIME">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.WORKLINE_ID">
+            <summary>
+            产线ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.WORKLINE_CODE">
+            <summary>
+            产线编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.WORKLINE_NAME">
+            <summary>
+            产线名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.PRODUCTCODE">
+            <summary>
+            产品料号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.FIRSTSN">
+            <summary>
+            首件SN
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.LASTSN">
+            <summary>
+            末件SN
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.STATUS">
+            <summary>
+            状态  0进行中 1完成  2中止  -2未发起（仅展示） -1待生产点检 （仅展示）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecord.details">
+            <summary>
+            明细
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.FixtureInspectionRecordDetail">
+            <summary>
+            工装点检记录
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.FINSPECTIONRECORD_ID">
+            <summary>
+            点检记录ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.TYPE">
+            <summary>
+            1首件 2巡检 3末件
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.CREATETIME">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.QUALITYUSER_USERID">
+            <summary>
+            品质确认人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.QUALITYUSER_USERNAME">
+            <summary>
+            品质确认人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.STATUS">
+            <summary>
+            0进行中 1合格 2不合格 3待品质确认 0 => 3 => 1
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.REMARK">
+            <summary>
+            备注
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionRecordDetail.inspections">
+            <summary>
+            首末巡检单
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.FixtureInspection">
+            <summary>
+            工装点检单
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspection.EVTUSER_USERID">
+            <summary>
+            在这个单子里该字段未工装编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspection.RESULT">
+            <summary>
+            0未填写 1合格 2不合格
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.FixtureInspectionDetail">
+            <summary>
+            工装点检单明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.FixtureInspectionDetail.RESULT">
+            <summary>
+            1合格 2不合格 3不涉及
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.GoodApplyRecord">
@@ -8599,6 +9390,61 @@
         <member name="P:hzevt.Public.Model.Model.IPC.LocalBackupSetting.EXTRAFILEPATH">
             <summary>
             需要剔除的子文件地址
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClient.LASTUPLOADRESTIME">
+            <summary>
+            上次上传时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClient.LASTUPLOADRES">
+            <summary>
+            上次上传结果 1成功 2失败
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClient.status">
+            <summary>
+            在线状态 0.离线 1.正常在线 
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClient.isuploaderror">
+            <summary>
+            是否上传失败 1是 0否
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClient.isdiskwarning">
+            <summary>
+            是否磁盘预警 1是 0否
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClientStatsInfo.allcount">
+            <summary>
+            总客户端数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClientStatsInfo.onlinecount">
+            <summary>
+            在线客户端数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClientStatsInfo.errorcount">
+            <summary>
+            上传失败客户端数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClientStatsInfo.diskwarningcount">
+            <summary>
+            磁盘空间预警客户端数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClientStatsInfo.normalcount">
+            <summary>
+            正常客户端数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.IPC.StoreClientStatsInfo.offlinecount">
+            <summary>
+            离线客户端数
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.IPC.ProcessParamDefine">
@@ -10709,6 +11555,216 @@
             五级技能人数
             </summary>
         </member>
+        <member name="T:hzevt.Public.Model.Model.WarehouseKanbanDataV2">
+            <summary>
+            仓储区域看板数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseKanbanDataV2.isVistorMode">
+            <summary>
+            是否访客模式
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseKanbanDataV2.cameras">
+            <summary>
+            海康摄像头信息（包含后台配置信息）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseKanbanDataV2.AreaOverviewDataList">
+            <summary>
+            区域综合监控状态
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseKanbanDataV2.ExecutionStatusData">
+            <summary>
+            执行机构监控状态
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseKanbanDataV2.DockStatusData">
+            <summary>
+            月台监控状态
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.WarehouseAreaOverviewData">
+            <summary>
+            库区综合监控数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaTitle">
+            <summary>
+            区域title
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaTemperature">
+            <summary>
+            区域实时温度
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaMaxTemperature">
+            <summary>
+            区域温度上限 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaMinTemperature">
+            <summary>
+            区域温度下限 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaHumidity">
+            <summary>
+            区域实时湿度
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaMaxHumidity">
+            <summary>
+            区域湿度上限 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaMinHumidity">
+            <summary>
+            区域湿度下限 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaNowStock">
+            <summary>
+            区域实时库存
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaMaxStock">
+            <summary>
+            区域最大库存
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaStockUsage">
+            <summary>
+            区域库存使用率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaMaxStockUsage">
+            <summary>
+            区域库存使用率报警上限 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaMinStockUsage">
+            <summary>
+            区域库存使用率报警下限 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.areaDeptID">
+            <summary>
+            区域关联的组织架构部门 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.AreaUserCount">
+            <summary>
+            区域实时在岗人数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.InQTY">
+            <summary>
+            入库数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.WarehouseAreaOverviewData.OutQTY">
+            <summary>
+            出库数
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.ExecutionStatusData">
+            <summary>
+            执行机构监控数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusData.AllRuntime">
+            <summary>
+            从每天零点开始算的总运行时长，每天0点-10点执行时清零,单位分钟
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.ExecutionStatusItemData">
+            <summary>
+            某类执行机构监控数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.ExecutionTitle">
+            <summary>
+            执行机构类型名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.Usage">
+            <summary>
+            该类执行机构使用率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.maxUsage">
+            <summary>
+            该类执行机构最大预警使用率 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.minUsage">
+            <summary>
+            该类执行机构最小预警使用率 后台可控制
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.TotalCount">
+            <summary>
+            该类执行机构总数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.WorkingCount">
+            <summary>
+            该类执行机构运行中数量
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.FreeCount">
+            <summary>
+            该类执行机构空闲数量
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ExecutionStatusItemData.ErrorCount">
+            <summary>
+            该类执行机构故障数量
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.DockStatusData">
+            <summary>
+            月台实时状态数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.DockStatusData.DockUsage">
+            <summary>
+            月台实时利用率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.DockStatusData.TodayRecievedCount">
+            <summary>
+            今日已接受车辆
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.DockStatusData.TodayWaitCount">
+            <summary>
+            待进厂车辆
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.DockStatusData.List">
+            <summary>
+            月台明细数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.DockStatusData.RecievedCars">
+            <summary>
+            今日已经接受的车辆信息
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.DockStatusItemData">
+            <summary>
+            月台实时状态明细数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.DockStatusItemData.Status">
+            <summary>
+            0空闲 1.作业中 2.延误
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.KPIMenu">
             <summary>
             KPI后台菜单
@@ -12659,6 +13715,406 @@
             行高
             </summary>
         </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.PMSTaskResponse">
+            <summary>
+            Request
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Res.Role">
+            <summary>
+            项目角色列表
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Data.TaskCount">
+            <summary>
+            子任务数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Data.Tasks">
+            <summary>
+            子任务列表
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.ActualFinish">
+            <summary>
+            实际完成时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.ActualStart">
+            <summary>
+            实际开始时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.Assignments">
+            <summary>
+            责任归属
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.BelongProject">
+            <summary>
+            所属项目
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.Finish">
+            <summary>
+            计划完成时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.Name">
+            <summary>
+            任务名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.Parent">
+            <summary>
+            上级任务信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.Start">
+            <summary>
+            计划开始时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.State">
+            <summary>
+            状态
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.PmsTask.Uid">
+            <summary>
+            任务ID
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.BelongProject">
+            <summary>
+            所属项目
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.BelongProject.DisplayName">
+            <summary>
+            项目名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.BelongProject.Id">
+            <summary>
+            项目id
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Parent">
+            <summary>
+            上级任务信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Parent.Code">
+            <summary>
+            上级任务编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Parent.DisplayName">
+            <summary>
+            上级任务名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Parent.Id">
+            <summary>
+            上级任务id
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.State">
+            <summary>
+            状态
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.State.DisplayName">
+            <summary>
+            状态说明
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.State.Value">
+            <summary>
+            状态值 COMPLETE/PROCESSION
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS">
+            <summary>
+            项目实体类
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.PMSPROJECTID">
+            <summary>
+            PMS系统的项目ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.PROJECT_NAME">
+            <summary>
+            项目名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.PROJECT_MANAGER_USERID">
+            <summary>
+            项目经理userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.PROJECT_MANAGER_USERNAME">
+            <summary>
+            项目经理姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.PROJECT_GROUP">
+            <summary>
+            项目群
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.CLIENT">
+            <summary>
+            客户
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.CREATED_AT">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.START_DATE">
+            <summary>
+            开始时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.END_DATE">
+            <summary>
+            计划完成时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.STATUS">
+            <summary>
+            状态 0进行中 1已完成 
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.PHASE">
+            <summary>
+            当前阶段
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.BACKGROUND">
+            <summary>
+            项目背景
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.OBJECTIVES">
+            <summary>
+            项目目标
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.Categories">
+            <summary>
+            项目任务分类项
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.ISDELETE">
+            <summary>
+            是否删除
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.KeyMembers">
+            <summary>
+            关键用户
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTS.KEYMEMBERSJSON">
+            <summary>
+            关键用户字典json字符串
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES">
+            <summary>
+            项目任务分类
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.PROJECT_ID">
+            <summary>
+            所属项目ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.NAME">
+            <summary>
+            任务分类名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.PHASE">
+            <summary>
+            所属阶段
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.phasesort">
+            <summary>
+            所属阶段
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.REQUIRES_REVIEW">
+            <summary>
+            是否需要评审
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.REQUIRES_AUDIT">
+            <summary>
+            是否需要审计
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.CATEGORIES.Tasks">
+            <summary>
+            任务分类内的任务项
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS">
+            <summary>
+            任务实体类
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.CATEGORY_ID">
+            <summary>
+            任务大类ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.DESCRIPTION">
+            <summary>
+            任务项描述
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.FUNCTION">
+            <summary>
+            职能部门
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.CREATEUSER_USERID">
+            <summary>
+            创建人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.ASSIGNEE_USERID">
+            <summary>
+            责任人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.ASSIGNEE_USERNAME">
+            <summary>
+            责任人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.PLANNED_START_DATE">
+            <summary>
+            计划开始时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.PLANNED_END_DATE">
+            <summary>
+            计划完成时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.ACTUAL_END_DATE">
+            <summary>
+            实际完成时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.STATUS">
+            <summary>
+            任务状态 0进行中 1已完成 2延期
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.PROGRESS_NOTES">
+            <summary>
+            进度说明
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.DELIVERABLES">
+            <summary>
+            交付物（json数组格式）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.REMARKS">
+            <summary>
+            备注
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.CREATED_AT">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIPROJECTTASKS.UPDATED_AT">
+            <summary>
+            更新时间
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectOverviewData">
+            <summary>
+            NPI项目整体概览情况
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcuteData">
+            <summary>
+            NPI项目阶段执行情况数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcuteData.ProjectID">
+            <summary>
+            项目ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcuteData.ProjectName">
+            <summary>
+            项目名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcuteData.CurrentProgress">
+            <summary>
+            当前进度
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcuteData.ExcutePhaseDatas">
+            <summary>
+            项目执行情况概览
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcutePhaseData">
+            <summary>
+            NPI项目阶段执行阶段数据
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcutePhaseData.Phase">
+             <summary>
+            阶段
+             </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcutePhaseData.FinishCount">
+            <summary>
+            完成数量
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcutePhaseData.RunningCount">
+            <summary>
+            进行中数量
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.OtherModel.Project.NPIProjectExcutePhaseData.DelayCount">
+            <summary>
+            延期数量
+            </summary>
+        </member>
         <member name="P:hzevt.Public.Model.Model.IPCLOG.CREATETIME">
             <summary>
             日志时间
@@ -12804,6 +14260,11 @@
             自己增加的用于其他地方使用的字段
             </summary>
         </member>
+        <member name="P:hzevt.Public.Model.Model.Question.ISMUSTRIGHT">
+            <summary>
+            是否必会题 1是 0否
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.QuestionImg">
             <summary>
             试题图片
@@ -12922,6 +14383,11 @@
         <member name="P:hzevt.Public.Model.Model.PaperInstanceDetail.QUESTION_QTYPE">
             <summary>
             1.选择题 2.多选题 3.判断题 4.填空题 5.简答题
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.PaperInstanceDetail.question_ismustright">
+            <summary>
+            是否是必会题
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.PaperInstanceDetailImg">
@@ -13562,6 +15028,26 @@
         <member name="P:hzevt.Public.Model.Model.ProductionItem.WARNINGSTOCK">
             <summary>
             预警库存
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ProductionItem.LINE">
+            <summary>
+            BE/SMT/AOI 三选一
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ProductionItem.PARTCLASS">
+            <summary>
+            备件等级(1级/2级/3级)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ProductionItem.PARTTYPE">
+            <summary>
+            类型(备件/耗材/工具/劳保用品/清洗类)
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.ProductionItem.BELONGTO">
+            <summary>
+            归属(EVT/供应商)
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.ProductionItem.PTYPE">
@@ -14582,6 +16068,11 @@
         <member name="P:hzevt.Public.Model.Model.PressureData.PRODUCTSN">
             <summary>
             产品sn
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.PressureData.CHECKTYPE">
+            <summary>
+            点检类型 0预压设备点检 1烤炉工装点检
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.PressureData.details">
@@ -16623,6 +18114,181 @@
         <member name="P:hzevt.Public.Model.Model.TroubleShooting.REMARK">
             <summary>
             备注
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.QualityKanbanInfoModel">
+            <summary>
+            质量看板数据模型
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.QualityPercent">
+            <summary>
+            良率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.TargetQualityPercent">
+            <summary>
+            目标良率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.TodayOutput">
+            <summary>
+            今日产量
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.BadCount">
+            <summary>
+            不良品数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.ChangePercentForYesterDay">
+            <summary>
+            良率较昨日变化
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.WeekAvgQualityPercent">
+            <summary>
+            周平均良率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.MonthAvgQualityPercent">
+            <summary>
+            月平均良率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.YieldTrendChartData">
+            <summary>
+            良率趋势图
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.BadInfos">
+            <summary>
+            不良信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.EquipmentWarningInfos">
+            <summary>
+            设备报警统计信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.LineInfos">
+            <summary>
+            产线生产状态信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.QualityKanbanInfoModel.UpdateTime">
+            <summary>
+            更新时间
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.BadInfoData">
+            <summary>
+            不良信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.BadInfoData.Line">
+            <summary>
+            线体
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.BadInfoData.Workcenter">
+            <summary>
+            工站
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.BadInfoData.ProductSN">
+            <summary>
+            产品SN
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.BadInfoData.Productcode">
+            <summary>
+            产品编号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.BadInfoData.Prouctname">
+            <summary>
+            产品名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.BadInfoData.Message">
+            <summary>
+            不良信息
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.LineInfoModel">
+            <summary>
+            生产线状态缓存类
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoModel.mesworkshopid">
+            <summary>
+            5 一厂组装 21 二厂组装
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoModel.timetype">
+            <summary>
+            0当天 1近24小时 2一周内
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoModel.linedatas">
+            <summary>
+            生产线状态列表
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.LineInfoData">
+            <summary>
+            不良信息
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.LineID">
+            <summary>
+            线体ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.Line">
+            <summary>
+            线体
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.Productcode">
+            <summary>
+            产品料号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.Productname">
+            <summary>
+            产品名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.ResUsers">
+            <summary>
+            责任工艺人员
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.Output">
+            <summary>
+            产出
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.TargetOutput">
+            <summary>
+            产出
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.BadCount">
+            <summary>
+            不良数
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.QualityPercent">
+            <summary>
+            良率
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.LineInfoData.LineSort">
+            <summary>
+            线体序号
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.ResultModel.state">
@@ -19993,6 +21659,11 @@
             登录授权历史信息
             </summary>
         </member>
+        <member name="T:hzevt.Public.Model.Model.DWSAccessKey">
+            <summary>
+            数字化车间授权凭证
+            </summary>
+        </member>
         <member name="T:hzevt.Public.Model.Model.CardMessage">
             <summary>
             卡片消息
@@ -20083,62 +21754,6 @@
         <member name="P:hzevt.Public.Model.Model.CardMessageChart.config">
             <summary>
             配置，暂无
-            </summary>
-        </member>
-        <member name="T:hzevt.Public.Model.Model.CardMessageTableData_PINSPECTIONRECORD">
-            <summary>
-            卡片消息数据表数据-生产点检推送数据模板
-            </summary>
-        </member>
-        <member name="T:hzevt.Public.Model.Model.CardMessageTableData_Data_PINSPECTIONRECORD">
-            <summary>
-            卡片消息数据表数据-生产点检推送数据模板
-            </summary>
-        </member>
-        <member name="P:hzevt.Public.Model.Model.CardMessageTableData_Data_PINSPECTIONRECORD.state">
-            <summary>
-            数据结构 "state": {
-             "icon": "http://39.172.59.179:18001/File/Temp/finished.png",
-             "name": ""
-             }
-            </summary>
-        </member>
-        <member name="T:hzevt.Public.Model.Model.CardMessageTableData_FIXTUREUSETIME">
-            <summary>
-            卡片消息数据表数据-治具寿命推送模板
-            </summary>
-        </member>
-        <member name="T:hzevt.Public.Model.Model.CardMessageTableData_Data_FIXTUREUSETIME">
-            <summary>
-            卡片消息数据表数据-治具寿命推送模板
-            </summary>
-        </member>
-        <member name="P:hzevt.Public.Model.Model.CardMessageTableData_Data_FIXTUREUSETIME.state">
-            <summary>
-            数据结构 "state": {
-             "icon": "http://39.172.59.179:18001/File/Temp/finished.png",
-             "name": ""
-             }
-            </summary>
-        </member>
-        <member name="P:hzevt.Public.Model.Model.CardMessageTableData_Meta.aliasName">
-            <summary>
-            列名(显示)
-            </summary>
-        </member>
-        <member name="P:hzevt.Public.Model.Model.CardMessageTableData_Meta.dataType">
-            <summary>
-            该列数据结构 "STRING" | "MICROAPP" | "OBJECT" | "BUTTON"
-            </summary>
-        </member>
-        <member name="P:hzevt.Public.Model.Model.CardMessageTableData_Meta.alias">
-            <summary>
-            列名(数据字段名)
-            </summary>
-        </member>
-        <member name="P:hzevt.Public.Model.Model.CardMessageTableData_Meta.weight">
-            <summary>
-            列宽占比百分比
             </summary>
         </member>
         <member name="P:hzevt.Public.Model.Model.UserScoreInfo.workshop_id">
@@ -21835,6 +23450,216 @@
         <member name="P:hzevt.Public.Model.Model.GetUserPostInfoResult.sign2">
             <summary>
             品质签名
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.JobTransferRecord">
+            <summary>
+            转岗表
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.JOBTRANSFERTEMPLATE_ID">
+            <summary>
+            使用的转岗表模板ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.CREATETIME">
+            <summary>
+            创建时间
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.CREATEUSER_USERID">
+            <summary>
+            创建人userid（带教人）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.CREATEUSER_USERNAME">
+            <summary>
+            创建人姓名（带教人）
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.CHANGEPOINT">
+            <summary>
+            变化点
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.CHANGETYPE">
+            <summary>
+            转岗类型 1.相同岗位不同工序转岗 2.顶岗 3.跨岗位转岗
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.TRAINEDUSER_USERID">
+            <summary>
+            被培训人userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.TRAINEDUSER_USERNAME">
+            <summary>
+            被培训人姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.TEAMLEADER_USERID">
+            <summary>
+            班组长userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.TEAMLEADER_USERNAME">
+            <summary>
+            班组长姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.FORMRESULT">
+            <summary>
+            表单结果 1合格 2不合格
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.FINALRESULT">
+            <summary>
+            最终结果，班组长结果 -1.待带培训人审批 0.未审批  1.符合上岗 2.不符合顶岗（需关注） 3.不符合
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.REMARK">
+            <summary>
+            备注
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.CREATEUSER_SIGNURL">
+            <summary>
+            创建人（带教人）签名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.TRAINEDUSER_SIGNURL">
+            <summary>
+            被培训人签名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.TEAMLEADER_SIGNURL">
+            <summary>
+            班组长签名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.details">
+            <summary>
+            转岗表明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.ADMINUSER_USERID">
+            <summary>
+            审批管理员userid
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.ADMINUSER_USERNAME">
+            <summary>
+            审批管理员姓名
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.ISADMINQUERY">
+            <summary>
+            管理员是否已经确认
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecord.adminresult">
+            <summary>
+            1通过 -2不通过，让带教人重新发起 -1回退到带培训人审批节点 0回退到班组长审批节点
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.JobTransferRecordDetail">
+            <summary>
+            转岗表明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.JOBTRANSFERRECORD_ID">
+            <summary>
+            转岗表ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.JOBTRANSFERTPTYPE_ID">
+            <summary>
+            转岗模板大类ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.JOBTRANSFERTPTYPE_NAME">
+            <summary>
+            转岗模板大类名称
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.JOBTRANSFERTPDETAIL_ID">
+            <summary>
+            转岗模板明细项ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.JOBTRANSFERTPDETAIL_DES">
+            <summary>
+            转岗模板明细项描述
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.JOBTRANSFERTPDETAIL_ATYPE">
+            <summary>
+            转岗模板明细项类型
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.SORT">
+            <summary>
+            序号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.OPTIONRECORD">
+            <summary>
+            操作备注
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.ACTUALVALUE">
+            <summary>
+            实际值
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferRecordDetail.ARESULT">
+            <summary>
+            结果 1合格 2不合格
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.JobTransferTemplate">
+            <summary>
+            转岗表模板
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.JobTransferTemplateType">
+            <summary>
+            转岗表模板大类
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferTemplateType.JOBTRANSFERTEMPLATE_ID">
+            <summary>
+            转岗表模板ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferTemplateType.NAME">
+            <summary>
+            转岗表模板大类名称
+            </summary>
+        </member>
+        <member name="T:hzevt.Public.Model.Model.JobTransferTemplateDetail">
+            <summary>
+            转岗表模板明细
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferTemplateDetail.JOBTRANSFERTPTYPE_ID">
+            <summary>
+            所属转岗表模板大类ID
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferTemplateDetail.DESCRIPTION">
+            <summary>
+            明细描述
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferTemplateDetail.SORT">
+            <summary>
+            序号
+            </summary>
+        </member>
+        <member name="P:hzevt.Public.Model.Model.JobTransferTemplateDetail.ATYPE">
+            <summary>
+            明细类别 1定性 2定量
             </summary>
         </member>
         <member name="T:hzevt.Public.Model.Model.LayerdPlan">
@@ -24315,6 +26140,33 @@
             0 待审批  1审批通过  2审批不通过
             </summary>
         </member>
+        <member name="M:hzevt.Public.Model.Request.Helper.S3Helper.UploadFileToS3(System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            上传任意文件
+            </summary>
+            <param name="fileinfo"></param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.Helper.S3Helper.CommonUploadFileToS3(System.String,System.String,System.String)">
+            <summary>
+            上传文件到S3对象存储服务器的通用方法
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.Helper.S3Helper.DeleteS3File(Amazon.S3.AmazonS3Client,System.String)">
+            <summary>
+            删除S3存储上的文件
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.Helper.S3Helper.CleanTagValue(System.String,System.Boolean)">
+            <summary>
+            清洗 S3 标签的 Key/Value，符合 AWS 规则
+            </summary>
+            <param name="input">原始字符串</param>
+            <param name="isKey">是否是标签 Key（Key 有额外限制）</param>
+            <returns>清洗后的字符串</returns>
+        </member>
         <member name="T:hzevt.Public.Model.Request.HzevtRequest">
             <summary>
             用于请求evtapi的类
@@ -24343,6 +26195,23 @@
             GetEquipmentInstance
             GetWorkProduce
             </summary>
+        </member>
+        <member name="F:hzevt.Public.Model.Request.HzevtRequest.S3FileURLBase">
+            <summary>
+            s3对象存储文件地址前缀
+            </summary>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.#ctor">
+            <summary>
+            请求类构造方法，写入accesskey
+            </summary>
+            <param name="accesskey"></param>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.#ctor(System.String)">
+            <summary>
+            请求类构造方法，写入accesskey
+            </summary>
+            <param name="accesskey"></param>
         </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.SyncEquipMentInstantInfo(System.Collections.Generic.List{hzevt.Public.Model.Model.EquipMentInstantInfo},System.String)">
             <summary>
@@ -24377,6 +26246,14 @@
             <returns></returns>
         </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.GetWorkProduce(System.String,System.String,System.String,System.String)">
+            <summary>
+            获取工程配置信息(该方法会直接抛出异常，请使用try catch)
+            </summary>
+            <param name="code">工作中心编号</param>
+            <param name="productcode">产品编号</param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.GetWorkProduceForIPC(System.String,System.String,System.String,System.String)">
             <summary>
             获取工程配置信息(该方法会直接抛出异常，请使用try catch)
             </summary>
@@ -24958,9 +26835,9 @@
             <param name="apidomain"></param>
             <returns></returns>
         </member>
-        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadSystemFileV2(System.String,System.String,System.String,System.String,System.String,System.DateTime,System.Int32,System.String)">
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadSystemFileV5(System.String,System.String,System.String,System.String,System.String,System.DateTime,System.Int32,System.String)">
             <summary>
-            使用FTP的方式上传文件到存储服务器V2(新版，负载均衡)
+            使用FTP的方式上传文件到存旧储服务器V2(负载均衡)
             </summary>
             <param name="filepath">本地文件路径</param>
             <param name="productsn">文件对应的产品sn</param>
@@ -24970,6 +26847,79 @@
             <param name="createtime">创建时间</param>
             <param name="type">暂时不用，默认1即可</param>
             <param name="apidomain">生产网段不需要传该字段</param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadSystemFileV2(System.String,System.String,System.String,System.String,System.String,System.DateTime,System.Int32,System.String)">
+            <summary>
+            上传文件到对象存储服务器
+            </summary>
+            <param name="filepath">本地文件路径</param>
+            <param name="productsn">文件对应的产品sn</param>
+            <param name="productcode">文件对应的产品编号</param>
+            <param name="productname">文件对应的产品名称</param>
+            <param name="workcenter">工站</param>
+            <param name="createtime">创建时间</param>
+            <param name="type">暂时不用，默认1即可</param>
+            <param name="apidomain">生产网段不需要传该字段</param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadSystemFileV2ForQMS(System.String,System.String,System.String,System.String,System.String,System.String,System.DateTime,System.Int32,System.String)">
+            <summary>
+            上传文件到对象存储服务器
+            </summary>
+            <param name="filepath">本地文件路径</param>
+            <param name="productsn">文件对应的产品sn(厂内码)</param>
+            <param name="outfacsn">厂外码</param>
+            <param name="productcode">文件对应的产品编号</param>
+            <param name="productname">文件对应的产品名称</param>
+            <param name="workcenter">工站</param>
+            <param name="createtime">创建时间</param>
+            <param name="type">暂时不用，默认1即可</param>
+            <param name="apidomain">生产网段不需要传该字段</param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadSystemFileForNotIPC(System.String,System.String,System.String,System.String,System.String,System.DateTime,System.Int32,System.String)">
+            <summary>
+            上传文件到对象存储服务器
+            </summary>
+            <param name="filepath">本地文件路径</param>
+            <param name="productsn">文件对应的产品sn</param>
+            <param name="productcode">文件对应的产品编号</param>
+            <param name="productname">文件对应的产品名称</param>
+            <param name="workcenter">工站</param>
+            <param name="createtime">创建时间</param>
+            <param name="type">暂时不用，默认1即可</param>
+            <param name="apidomain">生产网段不需要传该字段</param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadFileToStoreSystem(System.String,System.String,System.String,System.String,System.String,System.DateTime,System.Int32,System.String)">
+            <summary>
+            上传文件到存储系统
+            </summary>
+            <param name="filepath">本地文件路径</param>
+            <param name="productsn">文件对应的产品sn</param>
+            <param name="productcode">文件对应的产品编号</param>
+            <param name="productname">文件对应的产品名称</param>
+            <param name="workcenter">工站</param>
+            <param name="createtime">创建时间</param>
+            <param name="type">暂时不用，默认1即可</param>
+            <param name="apidomain">生产网段不需要传该字段</param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.SearchSystemFile(System.String,System.String,System.String,System.String,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.String)">
+            <summary>
+            从制造存储文件系统查询文件
+            </summary>
+            <param name="productsn">产品sn，为空表示查询全部</param>
+            <param name="productcode">料号，为空表示查询全部</param>
+            <param name="begintime">查询起始时间，格式yyyy-mm-dd hh24:mi:ss</param>
+            <param name="endtime">查询结束时间，格式yyyy-mm-dd hh24:mi:ss</param>
+            <param name="workshopid">车间ID 0全部车间</param>
+            <param name="worklineid">产线ID 0全部产线</param>
+            <param name="workcenterid">工站ID 0全部工站 </param>
+            <param name="type">0全部类型文件 1图片 2视频 3曲线 4其他</param>
+            <param name="page">分页查询的页码</param>
+            <param name="pagesize">分页查询的每页数量</param>
             <returns></returns>
         </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.CreateMaterialShortRecord(hzevt.Public.Model.Model.MaterialShortRecord,System.String)">
@@ -25056,6 +27006,19 @@
             <param name="code"></param>
             <returns></returns>
         </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.CheckIsNeedFixtureInspection(System.String,System.String,System.String,System.String)">
+            <summary>
+            校验工站是否需要工装点检
+            </summary>
+            <param name="workcenter"></param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.SubmitFixtureInspection(hzevt.Public.Model.Model.FixtureInspection,System.String)">
+            <summary>
+            上位机提交工装点检记录
+            </summary>
+            <returns></returns>
+        </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.SendDingdingMessageToGroup(System.String,System.String,System.String,System.String)">
             <summary>
             推送消息到钉钉群内
@@ -25081,6 +27044,12 @@
             <param name="content"></param>
             <returns></returns>
         </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.SendDingdingMessageFromEquipment(System.String,System.String,System.String,System.String)">
+            <summary>
+            从任何设备发起钉钉消息的接口
+            </summary>
+            <returns></returns>
+        </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.GetHalconFunction(System.String,System.String,System.Int32,System.String)">
             <summary>
             获取Halcon方法
@@ -25096,6 +27065,35 @@
             </summary>
             <param name="code"></param>
             <param name="workcenter"></param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.InitStoreClient(System.String,System.String,System.Decimal,System.Decimal,System.String,System.String)">
+            <summary>
+            存储客户端初始化接口，上传当前客户端信息并返回当前客户端需要进行通知的群机器人地址
+            </summary>
+            <param name="workcenter"></param>
+            <param name="disk"></param>
+            <param name="diskusespace"></param>
+            <param name="diskremainspace"></param>
+            <param name="IP"></param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.InitStoreClientV2(System.String,System.String,System.String,System.Decimal,System.Decimal,System.String,System.String)">
+            <summary>
+            存储客户端初始化接口(需要凭证)，上传当前客户端信息并返回当前客户端需要进行通知的群机器人token
+            </summary>
+            <param name="accesskey">数字化车间凭证</param>
+            <param name="workcenter"></param>
+            <param name="disk"></param>
+            <param name="diskusespace"></param>
+            <param name="diskremainspace"></param>
+            <param name="IP"></param>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UpdateStoreClient(System.String,System.Int32,System.String)">
+            <summary>
+            存储客户端更新上传结果
+            </summary>
             <returns></returns>
         </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadTorqueCheckRecord(hzevt.Public.Model.Model.TorqueCheckRecord,System.String)">
@@ -25155,6 +27153,19 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadLine3DRecord(hzevt.Public.Model.Model.ThreeDLineRecord,System.String)">
+            <summary>
+            上传3D线扫数据
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.UploadPressureData(hzevt.Public.Model.Model.PressureCheckRecord,System.String)">
+            <summary>
+            上传压力点检数据
+            </summary>
+            <param name="data"></param>
+            <returns></returns>
+        </member>
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.GetPassStationDataBySNForJASSV4(System.String,System.String,System.String)">
             <summary>
             获取工站的实时工艺参数
@@ -25185,6 +27196,12 @@
         <member name="M:hzevt.Public.Model.Request.HzevtRequest.GetproductsV2(System.String,System.String)">
             <summary>
             获取产品基本信息
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:hzevt.Public.Model.Request.HzevtRequest.GetCTResultFromStation(System.String,System.String,System.String)">
+            <summary>
+            获取标工数据
             </summary>
             <returns></returns>
         </member>
@@ -25323,6 +27340,216 @@
             </summary>
             <param name="workcenter"></param>
             <returns></returns>
+        </member>
+        <member name="T:PcbaSparePartsExcelResult">
+            <summary>
+            PCBA备件清单文件解析结果根对象
+            </summary>
+        </member>
+        <member name="P:PcbaSparePartsExcelResult.Rows">
+            <summary>
+            文件解析结果列表
+            </summary>
+        </member>
+        <member name="P:PcbaSparePartsExcelResult.Summary">
+            <summary>
+            解析结果汇总统计信息
+            </summary>
+        </member>
+        <member name="T:RowItem">
+            <summary>
+            单文件解析结果项
+            </summary>
+        </member>
+        <member name="P:RowItem.FileId">
+            <summary>
+            文件唯一ID
+            </summary>
+        </member>
+        <member name="P:RowItem.FileName">
+            <summary>
+            原始Excel文件名
+            </summary>
+        </member>
+        <member name="P:RowItem.FilePath">
+            <summary>
+            解析结果JSON文件存储路径
+            </summary>
+        </member>
+        <member name="P:RowItem.Data">
+            <summary>
+            文件解析核心数据
+            </summary>
+        </member>
+        <member name="T:DataInfo">
+            <summary>
+            文件解析核心数据
+            </summary>
+        </member>
+        <member name="P:DataInfo.Msg">
+            <summary>
+            解析状态描述信息
+            </summary>
+        </member>
+        <member name="P:DataInfo.State">
+            <summary>
+            解析状态标识，1成功
+            </summary>
+        </member>
+        <member name="P:DataInfo.Obj">
+            <summary>
+            解析后的数据对象
+            </summary>
+        </member>
+        <member name="T:ObjInfo">
+            <summary>
+            解析后的数据对象
+            </summary>
+        </member>
+        <member name="P:ObjInfo.Errors">
+            <summary>
+            解析错误信息数组
+            </summary>
+        </member>
+        <member name="P:ObjInfo.SparePartsArray">
+            <summary>
+            解析后的核心数据
+            </summary>
+        </member>
+        <member name="T:ErrorItem">
+            <summary>
+            解析错误信息项
+            </summary>
+        </member>
+        <member name="P:ErrorItem.File">
+            <summary>
+            错误文件名称
+            </summary>
+        </member>
+        <member name="P:ErrorItem.Row">
+            <summary>
+            错误行号
+            </summary>
+        </member>
+        <member name="P:ErrorItem.Reason">
+            <summary>
+            错误原因
+            </summary>
+        </member>
+        <member name="P:ErrorItem.Err">
+            <summary>
+            错误类型
+            </summary>
+        </member>
+        <member name="T:SparePartItem">
+            <summary>
+            备件核心数据项
+            </summary>
+        </member>
+        <member name="P:SparePartItem.ItemName">
+            <summary>
+            物品名称
+            </summary>
+        </member>
+        <member name="P:SparePartItem.SupplierPartNumber">
+            <summary>
+            供应商料号
+            </summary>
+        </member>
+        <member name="P:SparePartItem.ItemSpec">
+            <summary>
+            物品规格/描述
+            </summary>
+        </member>
+        <member name="P:SparePartItem.Machine">
+            <summary>
+            使用机台
+            </summary>
+        </member>
+        <member name="P:SparePartItem.Workline">
+            <summary>
+            线体
+            </summary>
+        </member>
+        <member name="P:SparePartItem.Unit">
+            <summary>
+            单位
+            </summary>
+        </member>
+        <member name="P:SparePartItem.WarningStock">
+            <summary>
+            预警库存
+            </summary>
+        </member>
+        <member name="P:SparePartItem.SafetyStock">
+            <summary>
+            安全库存
+            </summary>
+        </member>
+        <member name="P:SparePartItem.MaxStock">
+            <summary>
+            最大库存
+            </summary>
+        </member>
+        <member name="P:SparePartItem.MinPackQuantity">
+            <summary>
+            最小包装数量
+            </summary>
+        </member>
+        <member name="P:SparePartItem.Description">
+            <summary>
+            描述
+            </summary>
+        </member>
+        <member name="P:SparePartItem.StorageLocation">
+            <summary>
+            库位
+            </summary>
+        </member>
+        <member name="P:SparePartItem.SparePartLevel">
+            <summary>
+            备件等级1/2/3
+            </summary>
+        </member>
+        <member name="P:SparePartItem.Ownership">
+            <summary>
+            归属
+            </summary>
+        </member>
+        <member name="P:SparePartItem.Type">
+            <summary>
+            类型
+            </summary>
+        </member>
+        <member name="P:SparePartItem.ItemImage">
+            <summary>
+            物品图片
+            </summary>
+        </member>
+        <member name="P:SparePartItem.ActualStock">
+            <summary>
+            实际库存数量
+            </summary>
+        </member>
+        <member name="T:SummaryInfo">
+            <summary>
+            解析结果汇总统计信息
+            </summary>
+        </member>
+        <member name="P:SummaryInfo.ModuleId">
+            <summary>
+            模块ID
+            </summary>
+        </member>
+        <member name="P:SummaryInfo.TotalFiles">
+            <summary>
+            总解析文件数
+            </summary>
+        </member>
+        <member name="P:SummaryInfo.TotalErrors">
+            <summary>
+            总错误数
+            </summary>
         </member>
     </members>
 </doc>

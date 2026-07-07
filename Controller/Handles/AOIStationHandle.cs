@@ -797,6 +797,7 @@ namespace EvtApp.Controller.Handles {
                                     {
                                         context.Log.LogInfo($"保存OK图片，SN:{context.StationInfo.ProductSn}");
                                         UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);
+                                        tools.SetAlarm(true, false, false, false);
 
                                         return new ProcessResult(context.CurrentProcIndex + 1);
                                     }
@@ -805,6 +806,7 @@ namespace EvtApp.Controller.Handles {
                                     {
                                         CountdownFrom countdownFrom = new CountdownFrom(3, $"即将重测");
                                         countdownFrom.ShowDialog();
+                                        tools.SetAlarm(true, false, false, false);
 
                                         return new ProcessResult(failProcessIndex);
                                     }
@@ -816,7 +818,7 @@ namespace EvtApp.Controller.Handles {
 
                         UtilsTools.Delay(300);
                     }
-                    while ((DateTime.Now - start).TotalSeconds < 10);
+                    while ((DateTime.Now - start).TotalSeconds < 15);
 
                     tools.SetAlarm(false, false, true, true);
                     ErrHandle.SendWarnMsg(
@@ -1045,6 +1047,133 @@ namespace EvtApp.Controller.Handles {
                             }
                         }
 
+                        UtilsTools.Delay(300);
+                    }
+                    while ((DateTime.Now - start).TotalSeconds < 10);
+
+                    tools.SetAlarm(false, false, true, true);
+                    ErrHandle.SendWarnMsg(
+                        $"未收到视觉检测回复,请检查处理视觉软件是否正常开启",
+                        context.BasicConfig.Station);
+                    var from1 = new CountdownFrom(5, "未收到有效的视觉检测结果");
+                    from1.ShowDialog();
+                    tools.SetAlarm(true, false, false, false);
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                ErrHandle.ReportWarn(ex);
+                UtilsTools.Delay(10000);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("NiVisionSendNoHumanIntervention", "VBAI视觉检测，无人工介入")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "next process if fail")]
+        [Param("IsPass", DataType.String, "1", Description = "process Pass")]
+        [Param("Msg", DataType.String, "1", Description = "send message")]
+        [Param("SuccessProcess", DataType.String, "next", Description = "next process if fail")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult NiVisionSendNoHumanIntervention(IProcedureContext context)
+        {
+            try
+            {
+
+                var tools = new UtilsTools();
+                var pass = int.Parse(context.CurrentProc.Param("IsPass"));
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+
+                driver.TcpClientCleMsg();
+
+                if (pass == 0 || context.Result == ProcessStatus.Fail)
+                {
+
+                    var failProcess = context.CurrentProc.Param("FailProcess");
+                    var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                    if (failProcessIndex < 0)
+                    {
+                        failProcessIndex = context.CurrentProcIndex;
+                    }
+
+                    var successProcess = context.CurrentProc.Param("SuccessProcess");
+                    var successProcessIndex = context.GetProcessIndexByName(successProcess.Value);
+                    if (successProcessIndex < 0)
+                    {
+                        successProcessIndex = context.CurrentProcIndex + 1;
+                    }
+
+                    ////发送检测
+                    var ret = driver.TcpClienSendMsg(
+                        new ParamValue("Msg",
+                        $"{context.CurrentProc.Param("Msg")},")
+                        );
+                    if (!ret.Success)
+                    {
+
+                        //通知
+                        ErrHandle.SendWarnMsg($"发送视觉检测失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+
+                    var start = DateTime.Now;
+                    do
+                    {
+                        //接受检测
+                        var res = driver.TcpClientGetMsg();
+                        if (res.Success)
+                        {
+                            var msgs = JsonConvert.DeserializeObject<List<string>>(res.Message);
+                            foreach (var str in msgs)
+                            {
+
+                                var _Path = Path.Combine(@"E:\Image", "Temp1layout", $"{context.CurrentProc.Param("Msg")}.jpg"); ;
+                                if (MainCore.MainPicture != null && File.Exists(_Path))
+                                {
+                                    //MainCore.MainPicture.Image?.Dispose();
+                                    //MainCore.MainPicture.Image = null;
+                                    //MainCore.MainPicture.Image = Image.FromFile(_Path);
+                                    //MainCore.MainPicture.SizeMode = PictureBoxSizeMode.Zoom;
+                                }
+
+                                if (str.Contains("OK"))
+                                {
+
+                                    driver.TcpClientCleMsg();
+                                    context.Result = ProcessStatus.Pass;
+                                    //UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);
+                                    tools.SetAlarm(true, false, false, false);
+
+                                    return new ProcessResult(successProcessIndex);
+                                }
+
+                                if (str.Contains("NG"))
+
+                                    tools.SetAlarm(false, false, true, true);
+                                    MessageBox.Show("本次螺丝漏检检测结果为NG，即将打不良");
+                                    driver.TcpClientCleMsg();
+                                    context.Result = ProcessStatus.NG;
+                                    context.Log.LogInfo($"保存NG图片，SN:{context.StationInfo.ProductSn}");
+                                  
+                                    tools.SetAlarm(true, false, false, false);
+                                    if (context.StationInfo.SpotCheck)//如果是点检，则需要到下一步检测
+                                    {
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+                                    UtilsTools.SaveImage("NG", context.StationInfo.ProductSn);
+                                    return new ProcessResult(failProcessIndex);
+                                }
+                            }
+                    
                         UtilsTools.Delay(300);
                     }
                     while ((DateTime.Now - start).TotalSeconds < 10);

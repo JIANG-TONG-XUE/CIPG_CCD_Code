@@ -1152,7 +1152,10 @@ namespace EvtApp.Controller.Handles {
                         LoadProgramStats[DriverName] = true;
 
                         //启动机器人
-                        driver.ProgControlModubus(new ParamValue("Value", true));
+                        //driver.ProgControlModubus(new ParamValue("Value", true));
+                        driver.WriteRegister(new ParamValue("add", 40251), new ParamValue("Value", 0));
+                        Thread.Sleep(2000);
+                        driver.WriteRegister(new ParamValue("add", 40251), new ParamValue("Value", 4));
                     }
 
                     return new ProcessResult(context.CurrentProcIndex + 1);
@@ -1177,6 +1180,77 @@ namespace EvtApp.Controller.Handles {
                 return new ProcessResult(errorProcessIndex);
             }
         }
+
+        [ProcessHandler("EstunRootModbusInitV2", "Modbus埃斯顿机械臂初始化")]
+        [Param("Program", DataType.String, "0")]
+        [Param("RobotName", DataType.String, "Estun")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult EstunRootModbusInitV2(IProcedureContext context)
+        {
+            try
+            {
+
+                var DriverName = context.CurrentProc.Param("RobotName");
+                if (!LoadProgramStats.ContainsKey(DriverName))
+                {
+                    LoadProgramStats.Add(DriverName, false);
+                }
+
+                var Programname = context.CurrentProc.Param("Program");
+                var driver = Driver(DriverName) as EstunModbusDriver;
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+
+                if (driver != null)
+                {
+
+                    if (!LoadProgramStats[DriverName])
+                    {
+                        //启动机器人
+                        driver.WriteRegisterV2(new ParamValue("add", 40368), new ParamValue("Value", 17));
+
+                        var res = driver.WriteRegisterV2(new ParamValue("add", 40336), new ParamValue("Value", Programname));
+
+                        if (!res.Success)
+                        {
+                            return new ProcessResult(failProcessIndex);
+                        }
+                        LoadProgramStats[DriverName] = true;
+
+                      
+                        Thread.Sleep(500);
+                        driver.WriteRegisterV2(new ParamValue("add", 40251), new ParamValue("Value", 0));
+                        Thread.Sleep(500);
+                        driver.WriteRegisterV2(new ParamValue("add", 40251), new ParamValue("Value", 4));
+                    }
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+                else
+                {
+                    context.CurrentProc.Result = ProcessStatus.Error;
+                    context.Message = $"Estun机械臂配置异常，检查硬件配置：{DriverName}";
+
+                    return new ProcessResult(errorProcessIndex);
+                }
+
+            }
+            catch (Exception ex)
+            {
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
 
         [ProcessHandler("EstunMove", "埃斯顿机械臂移动")]
         [Param("Cmd", DataType.String, "1")]
@@ -1353,8 +1427,79 @@ namespace EvtApp.Controller.Handles {
                         MessageBox.Show(context.Message);
                         return new ProcessResult(context.CurrentProcIndex);
                     }
-                    context.Message = $"机械臂移动到点位{Cmd}成功";
-                    return new ProcessResult(context.CurrentProcIndex + 1);
+                    else
+                    {
+                        context.Message = $"机械臂移动到点位{Cmd}成功";
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                   
+                }
+                else
+                {
+                    ErrHandle.SendWarnMsg($"Estun机械臂配置异常，检查硬件配置：{DriverName}", context.BasicConfig.Station);
+
+                    return new ProcessResult(errorProcessIndex);
+                }
+
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("EstunMoveModbusV2", "Modbus埃斯顿机械臂移动")]
+        [Param("Cmd", DataType.String, "1")]
+        [Param("RobotName", DataType.String, "Estun")]
+        [Param("TimeOut", DataType.String, "10000")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult EstunMoveModbusV2(IProcedureContext context)
+        {
+            try
+            {
+
+                var DriverName = context.CurrentProc.Param("RobotName");
+                var Cmd = context.CurrentProc.Param("Cmd");
+                var timeout = int.Parse(context.CurrentProc.Param("TimeOut"));
+                var driver = Driver(DriverName) as EstunModbusDriver;
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+
+                if (driver != null)
+                {
+                    // 1. 设置点位
+                    if (!driver.SetRobotPiontV2(
+                        new ParamValue("Value", int.Parse(Cmd))).Success)
+                    {
+                        context.CurrentProc.Result = ProcessStatus.Error;
+                        context.Message = $"设置程序号{Cmd}失败";
+                        //MessageBox.Show(context.Message);
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+                    // 2. 等待到位
+                    if (!driver.WaitRobotInPlaceV2(
+                       new ParamValue("Value", timeout)).Success)
+                    {
+                        context.CurrentProc.Result = ProcessStatus.Error;
+                        context.Message = $"等待机器人到位超时";
+                        MessageBox.Show(context.Message);
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+                    else
+                    {
+                        context.Message = $"机械臂移动到点位{Cmd}成功";
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
                 }
                 else
                 {

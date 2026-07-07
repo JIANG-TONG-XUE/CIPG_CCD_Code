@@ -110,7 +110,9 @@ namespace EvtApp.Controller.Drivers {
             try
             {
                 string deviceName = DeviceName.Value;
+                //Log.LogInfo($"读取PLC({DeviceName})");
                 int value = _plcWrapper.ReadDevice(deviceName);
+                //Log.LogInfo($"读取PLC({DeviceName})-》({value})");
                 return new DriverHandlerResult(true, $"Read device {deviceName}: {value}", value);
             }
             catch (Exception ex)

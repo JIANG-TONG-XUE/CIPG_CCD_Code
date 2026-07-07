@@ -466,26 +466,27 @@ namespace EvtApp.Ui.Common
                     return; // 窗体已关闭，直接返回
                 }
 
-                if (this.InvokeRequired)
-                {
-                    // 使用 BeginInvoke 避免阻塞
-                    this.BeginInvoke(new Action(() =>
-                    {
-                        if (!this.IsDisposed && this.IsHandleCreated)
-                        {
-                            ReleaseImageResources();
-                            this.Close();
-                        }
-                    }));
-                }
-                else
-                {
-                    if (!this.IsDisposed && this.IsHandleCreated)
-                    {
-                        ReleaseImageResources();
-                        this.Close();
-                    }
-                }
+                //这里先取消手动关闭页面的操作
+                //if (this.InvokeRequired)
+                //{
+                //    // 使用 BeginInvoke 避免阻塞
+                //    this.BeginInvoke(new Action(() =>
+                //    {
+                //        if (!this.IsDisposed && this.IsHandleCreated)
+                //        {
+                //            ReleaseImageResources();
+                //            this.Close();
+                //        }
+                //    }));
+                //}
+                //else
+                //{
+                //    if (!this.IsDisposed && this.IsHandleCreated)
+                //    {
+                //        ReleaseImageResources();
+                //        this.Close();
+                //    }
+                //}
             }
             catch (ObjectDisposedException)
             {

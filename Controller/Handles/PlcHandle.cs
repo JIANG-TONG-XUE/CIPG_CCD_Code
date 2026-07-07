@@ -501,7 +501,9 @@ namespace EvtApp.Controller.Handles {
 
                 var addrstr = context.CurrentProc.Param("Addr").Value;
                 var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
-                int value = (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail || context.Result == ProcessStatus.NoFound) ? int.Parse(context.CurrentProc.Param("NgValue")): int.Parse(context.CurrentProc.Param("Value"));
+                int value = (context.Result == ProcessStatus.NG 
+                    || context.Result == ProcessStatus.Fail
+                        || context.Result == ProcessStatus.NoFound) ? int.Parse(context.CurrentProc.Param("NgValue")): int.Parse(context.CurrentProc.Param("Value"));
 
                 var ret = plc.WriteDevice(
                     new ParamValue("DeviceName", addrstr),
@@ -660,7 +662,7 @@ namespace EvtApp.Controller.Handles {
             }
         }
 
-        [ProcessHandler("VisionSetFX3Offset", "读取产品SN")]
+        [ProcessHandler("VisionSetFX3Offset", "")]
         [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
         [Param("TcpClient", DataType.String, "TcpClient", Description = "The name of mes driver")]
         [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
@@ -853,7 +855,7 @@ namespace EvtApp.Controller.Handles {
                             return new ProcessResult(context.CurrentProcIndex);
                         }
 
-                        UtilsTools.Delay(2000);
+                        UtilsTools.Delay(1000);
 
                         //Step3：处理视觉检测并发送偏移量
                         var tempmsg = driver.TcpClientGetMsg();
@@ -892,8 +894,10 @@ namespace EvtApp.Controller.Handles {
                         }
                         else
                         {
-                            var from = new CountdownFrom(5, $"视觉引导未正确响应,重新尝试中...");
+                            var from = new CountdownFrom(3, $"视觉引导未正确响应,重新尝试中...");
                             from.ShowDialog();
+
+                            return new ProcessResult(context.CurrentProcIndex);
                         }
 
                     }
@@ -1004,7 +1008,7 @@ namespace EvtApp.Controller.Handles {
                                 }
                                 break;
                             }
-                            UtilsTools.Delay(100);
+                            UtilsTools.Delay(200);
 
                             if (failtimes > 0 && failtimes % 100 == 0)
                             {
@@ -1014,7 +1018,7 @@ namespace EvtApp.Controller.Handles {
                                 //客户端重连
                                 driver?.Disconnect();
                                 driver?.Connect();
-
+                                UtilsTools.Delay(500);
                                 driver.TcpClienSendMsg(new ParamValue("Msg", JsonConvert.SerializeObject(rangeCmd)));
 
                             }

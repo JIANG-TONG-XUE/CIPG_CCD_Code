@@ -122,21 +122,25 @@ namespace EvtApp.Controller.Drivers
                     _client.SendTimeout = _timeout;
 
                     Connected = _client.Connected;
-                    // 4. 开启命令权限
-                    EnableCommandAccess();
+                    ////  开启命令权限
+                    //EnableCommandAccess();
+                    //Log.LogInfo("40368 中写入值 0x11(17)");
 
-                    // 1. 先检查机器人状态
-                    var status = ReadHoldingRegisters(REG_ROBOT_STATUS, 1)[0];
-                    Log.LogInfo($"机器人状态: 0x{status:X4} (手动:{((status >> 0) & 1) == 1} 自动:{((status >> 1) & 1) == 1} 远程:{((status >> 2) & 1) == 1})");
-                
+                    //// 检查是否有命令错误需要清除
+                    //CheckAndClearError();
+                    //Log.LogInfo(" 40027 寄存器的 bit13 值为 0");
 
-                    // 3. 确保处于远程模式
-                   // EnsureRemoteMode();
+                    //// 检查机器人状态
+                    //var status = ReadHoldingRegisters(REG_ROBOT_STATUS, 1)[0];
+                    //Log.LogInfo($"机器人状态: 0x{status:X4} (手动:{((status >> 0) & 1) == 1} 自动:{((status >> 1) & 1) == 1} 远程:{((status >> 2) & 1) == 1})");
 
-                    // 2. 检查是否有命令错误需要清除
-                    CheckAndClearError();
 
-                    
+                    //// 确保处于远程模式
+                    //EnsureRemoteMode();
+
+
+                    WriteSingleRegister(REG_CMD_PERMISSION_SET, 0x11);
+
                     // 在这里增加一个延时，等待机器人更新状态
                     Thread.Sleep(200); // 等待200毫秒
 
@@ -203,11 +207,10 @@ namespace EvtApp.Controller.Drivers
         private void StartHeartbeat()
         {
             if (_isHeartbeatRunning) return;
-
             _isHeartbeatRunning = true;
 
-            // 每3秒发送一次心跳请求（小于5秒）
-            _heartbeatTimer = new System.Threading.Timer(HeartbeatCallback, null, 3000, 3000);
+            // 使用立即执行 + 不自动重复，在回调中手动控制下一次
+            _heartbeatTimer = new System.Threading.Timer(HeartbeatCallback, null, 3000, Timeout.Infinite);
             Log.LogInfo("心跳线程已启动，每3秒发送一次心跳");
         }
 
@@ -215,24 +218,30 @@ namespace EvtApp.Controller.Drivers
         {
             try
             {
-                if (!Connected) return;
+                if (!Connected)
+                {
+                    _heartbeatTimer?.Change(3000, Timeout.Infinite);
+                    return;
+                }
 
-                // 读取心跳寄存器 40001，保持连接活跃
-                // 这里用 Try-Catch 避免心跳异常影响主程序
                 try
                 {
                     var heartbeat = ReadHoldingRegisters(40001, 1);
-                   // Log.LogInfo($"心跳: 40001 = 0x{heartbeat[0]:X4}");
                 }
                 catch (Exception ex)
                 {
-                    // 如果心跳失败，可能是连接已断开
-                    Log.LogError($"心跳失败，可能连接已断开: {ex.Message}");
+                    Log.LogError($"心跳失败: {ex.Message}");
+                    // 可选：尝试重连
                 }
             }
             catch (Exception ex)
             {
                 Log.LogError($"心跳回调异常: {ex}");
+            }
+            finally
+            {
+                // 安排下一次心跳（3秒后）
+                _heartbeatTimer?.Change(3000, Timeout.Infinite);
             }
         }
 
@@ -326,13 +335,7 @@ namespace EvtApp.Controller.Drivers
                         // 使用 data 中的值（兼容现有调用）
                         request[10] = data[0];
                         request[11] = data[1];
-                    }
-                    else
-                    {
-                        // 如果没有 data，则使用 quantityOrValue 作为值
-                        request[10] = (byte)(quantityOrValue >> 8);
-                        request[11] = (byte)quantityOrValue;
-                    }
+                    }                
                     break;
 
                 case 0x10: // 写多个寄存器
@@ -368,23 +371,18 @@ namespace EvtApp.Controller.Drivers
             return request;
         }
 
+
+
         /// <summary> 读取保持寄存器 (功能码 0x03) </summary>
         private ushort[] ReadHoldingRegisters(ushort startAddress, ushort quantity)
         {
-            Log.LogInfo($"读取寄存器: 地址={startAddress}, 数量={quantity}");
-
             var request = BuildRequest(0x03, startAddress, quantity);
-            Log.LogInfo($"请求数据: {BitConverter.ToString(request)}");
-
             var response = SendModbusRequest(request);
-            Log.LogInfo($"响应数据: {BitConverter.ToString(response)}");
-
             ushort[] values = new ushort[quantity];
             for (int i = 0; i < quantity; i++)
             {
                 values[i] = (ushort)((response[9 + i * 2] << 8) | response[10 + i * 2]);
             }
-            Log.LogInfo($"读取到的值: {string.Join(", ", values)}");
 
             return values;
         }
@@ -392,7 +390,7 @@ namespace EvtApp.Controller.Drivers
         /// <summary> 写单个寄存器 (功能码 0x06) </summary>
         private void WriteSingleRegister(ushort address, ushort value)
         {
-            byte[] data = new byte[] { (byte)(value >> 8), (byte)value };
+            byte[] data = new byte[] { (byte)(value >> 8), (byte)( value & 0xFF) };
             var request = BuildRequest(0x06, address, 1, data);
             SendModbusRequest(request);
         }
@@ -438,8 +436,8 @@ namespace EvtApp.Controller.Drivers
 
                     WriteSingleRegister(REG_CMD, 1024);
                     Thread.Sleep(100);
-                    WriteSingleRegister(REG_CMD, 16);
-                    Thread.Sleep(100);
+                    //WriteSingleRegister(REG_CMD, 16);
+                    //Thread.Sleep(100);
                     Log.LogInfo("命令错误复位完成");
                 }
             }
@@ -501,7 +499,7 @@ namespace EvtApp.Controller.Drivers
         private void WriteCommand(ushort value)
         {
             WriteSingleRegister(REG_CMD, 0);
-            Thread.Sleep(50);
+            Thread.Sleep(1000);
             WriteSingleRegister(REG_CMD, value);
         }
 
@@ -619,9 +617,43 @@ namespace EvtApp.Controller.Drivers
 
                 bool run = bool.Parse(Mode);
                 if (run)
+                {
+
+
+                    // 1. 先清除暂停信号（bit3置0）
+                    var currentCmd = ReadHoldingRegisters(REG_CMD, 1)[0];
+                    if ((currentCmd & 0x08) != 0) // 如果暂停位为1
+                    {
+                        Log.LogInfo("暂停位为1");
+                        WriteSingleRegister(REG_CMD, (ushort)(currentCmd & ~0x08));
+                        Thread.Sleep(100);
+                    }
+
+                    Log.LogInfo("启动机器人");
                     WriteCommand(4);  // bit2 启动
+                    // 立即读取确认
+                    var cmdAfter = ReadHoldingRegisters(REG_CMD, 1)[0];
+                    Log.LogInfo($"启动命令写入后 40251 = 0x{cmdAfter:X4}");
+
+                    // 启动后轮询40027，检查bit2（成功）或bit13（错误）
+                    for (int i = 0; i < 25; i++)
+                    {
+                        cmdAfter = ReadHoldingRegisters(REG_CMD_STATUS, 1)[0];
+                        var rs = ReadHoldingRegisters(REG_ROBOT_STATUS, 1)[0];
+                        Log.LogInfo($"轮询{i}: 40027=0x{cmdAfter:X4}, 40004=0x{rs:X4}, 程序运行={(rs & 0x40) != 0}");
+
+                        if ((cmdAfter & 0x04) != 0) { Log.LogInfo("启动成功"); break; }
+                        if ((cmdAfter & 0x2000) != 0) { Log.LogError("启动报错，需复位"); break; }
+                        Thread.Sleep(200);
+                    }
+                    Log.LogInfo("ProgControlModubus运行完成");
+                }
                 else
-                    WriteCommand(8);  // bit3 暂停
+                {
+                    Log.LogInfo("暂停机器人");
+                    WriteSingleRegister(REG_CMD, 8);  // bit3 暂停
+                }
+                   
                 return new DriverHandlerResult(true, $"ProgControl set to {run}");
             }
             catch (Exception ex)
@@ -982,39 +1014,6 @@ namespace EvtApp.Controller.Drivers
             }
         }
 
-        [DriverHandler("UnloadProject")]
-        public IDriverHandlerResult UnloadProject()
-        {
-            try
-            {
-                if (!Connected) return new DriverHandlerResult(false, "Not connected");
-                CheckAndClearError();
-                WriteCommand(256); // bit8 注销工程
-                return new DriverHandlerResult(true, "UnloadProject triggered");
-            }
-            catch (Exception ex)
-            {
-                Log.LogError($"UnloadProject Error: {ex}");
-                return new DriverHandlerResult(false, ex.ToString());
-            }
-        }
-
-        [DriverHandler("ResetProgramPointer")]
-        public IDriverHandlerResult ResetProgramPointer()
-        {
-            try
-            {
-                if (!Connected) return new DriverHandlerResult(false, "Not connected");
-                CheckAndClearError();
-                WriteCommand(8192); // bit13 复位程序指针
-                return new DriverHandlerResult(true, "ResetProgramPointer triggered");
-            }
-            catch (Exception ex)
-            {
-                Log.LogError($"ResetProgramPointer Error: {ex}");
-                return new DriverHandlerResult(false, ex.ToString());
-            }
-        }
 
         [DriverHandler("ReloadAutoStart")]
         public IDriverHandlerResult ReloadAutoStart()
@@ -1104,6 +1103,7 @@ namespace EvtApp.Controller.Drivers
             }
         }
     }
-}
 
+
+}
            

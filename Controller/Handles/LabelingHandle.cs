@@ -63,13 +63,14 @@ namespace EvtApp.Controller.Handles {
 
                     failProcessIndex = context.CurrentProcIndex;
                 }
-               if( context.CurrentProc.Result == ProcessStatus.NoFound)
-                {
-                    context.CurrentProc.Result = ProcessStatus.Found;
-                }
-                //发送打印请求
+               
                 if (!sendprint) {
-                    
+
+                    if (context.CurrentProc.Result == ProcessStatus.NoFound)
+                    {
+                        context.CurrentProc.Result = ProcessStatus.Found;
+                    }
+                    //发送打印请求
                     var Msg = new ParamValue("Msg", $"print;{context.StationInfo.ProductSn}");
                     var ret = driver.TcpClienSendMsg(Msg);
                     if (!ret.Success) {
@@ -168,14 +169,16 @@ namespace EvtApp.Controller.Handles {
 
                     failProcessIndex = context.CurrentProcIndex;
                 }
-                //步骤状态还原
-                if (context.CurrentProc.Result == ProcessStatus.NoFound)
-                {
-                    context.CurrentProc.Result = ProcessStatus.Found;
-                }
+              
                 //发送打印请求
                 if (!sendprint)
-                {
+                {  
+                    
+                    //步骤状态还原
+                    if (context.CurrentProc.Result == ProcessStatus.NoFound)
+                    {
+                        context.CurrentProc.Result = ProcessStatus.Found;
+                    }
 
                     var Msg = new ParamValue("Msg", $"print;{context.StationInfo.ProductSn}");
                     var ret = driver.TcpClienSendMsg(Msg);

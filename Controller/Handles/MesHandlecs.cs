@@ -353,7 +353,7 @@ namespace EvtApp.Controller.Handles {
         [Param("Station", DataType.String, "JASS04A-01A")]
         [Param("NgCode", DataType.String, "A05")]
         [Param("NgMsg", DataType.String, "自动锁附判定不良")]
-        [Param("CanPassNg", DataType.String, "false")]
+        [Param("CanPassNg", DataType.String, "true")]
         [Param("FailProcess", DataType.String, "WriteResponse")]
         [Param("ErrorProcess", DataType.String, "Finalize")]
         public IProcessResult MesCheckOut(IProcedureContext context)

@@ -12,6 +12,7 @@ using Newtonsoft.Json;
 using Sunny.UI;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -899,6 +900,48 @@ namespace EvtApp.Controller.Drivers {
                 
                 Log.LogError("[数字化车间]方法（hzevtRequest.zhUploadSystemFileV2）异常：" + ex.ToString());
                 
+                return new DriverHandlerResult(false, $"数字化车间[hzevtRequest.zhUploadSystemFileV2]:" + ex.ToString());
+            }
+        }
+
+        [DriverHandler("UploadSystemFileV2ForQMS2Async")]
+        [Param("ParamStr", DataType.String, "")]
+        public DriverHandlerResult UploadSystemFileV2ForQMS2Async(ParamValue ParamStr)
+        {
+            try
+            {
+
+                if (string.IsNullOrEmpty(ParamStr))
+                {
+                    return new DriverHandlerResult(false, "参数不合法");
+                }
+
+                var modle = JsonConvert.DeserializeObject<ImagesModleOutFacSn>(ParamStr);
+                var res = hzevtRequest.UploadSystemFileV2ForQMS(modle.Path, modle.ProductSn, modle.OutFacSn,
+                    modle.Code, "", modle.Station, Convert.ToDateTime(modle.Time), modle.Type).GetAwaiter().GetResult();
+                Log.LogInfo(JsonConvert.SerializeObject(ParamStr.Value));
+                Log.LogInfo($"上传产品{modle.ProductSn}-》场外码：{modle.OutFacSn} 图片{modle.Path};上传结果：{JsonConvert.SerializeObject(res)}");
+
+                if (res.state == 1)
+                {
+                    File.Delete(modle.Path);
+                    Log.LogInfo($"上传成功并删除: {modle.Path}");
+                    return new DriverHandlerResult(true, JsonConvert.SerializeObject(res.obj), res.obj);
+                }
+                else
+                {
+
+                    Log.LogInfo($"上传失败: {modle.Path} res.state:{res.state},res.msg:{res.msg}");
+                    return new DriverHandlerResult(false, $"数字化车间[UploadSystemFileV2ForQMS2Async]:" +
+                    $"res.state:{res.state},res.msg:{res.msg}");
+                }
+
+            }
+            catch (Exception ex)
+            {
+
+                Log.LogError("[数字化车间]方法（hzevtRequest.zhUploadSystemFileV2）异常：" + ex.ToString());
+
                 return new DriverHandlerResult(false, $"数字化车间[hzevtRequest.zhUploadSystemFileV2]:" + ex.ToString());
             }
         }

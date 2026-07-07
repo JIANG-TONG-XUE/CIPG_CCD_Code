@@ -302,6 +302,7 @@
     <Compile Include="Controller\Drivers\AngleDriver.cs" />
     <Compile Include="Controller\Drivers\AteqF6Driver.cs" />
     <Compile Include="Controller\Drivers\BarometerDriver.cs" />
+    <Compile Include="Controller\Drivers\EstunModbusDriver.cs" />
     <Compile Include="Controller\Drivers\MitsubishiFx3uDriver.cs" />
     <Compile Include="Controller\Drivers\ElectricityDriver.cs" />
     <Compile Include="Controller\Drivers\EstunModbusTCPDriver.cs" />
@@ -683,6 +684,12 @@
     </Compile>
     <Compile Include="Ui\SysConfig\ProcessHandleConfigAdd.Designer.cs">
       <DependentUpon>ProcessHandleConfigAdd.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Ui\SysConfig\ProcessVisualCfg.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Ui\SysConfig\ProcessVisualCfg.Designer.cs">
+      <DependentUpon>ProcessVisualCfg.cs</DependentUpon>
     </Compile>
     <Compile Include="Ui\SysConfig\PumpingParmsSet.cs">
       <SubType>Form</SubType>
