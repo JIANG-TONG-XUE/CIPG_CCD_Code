@@ -878,6 +878,110 @@ namespace EvtApp.Tools
             
             return postContent;//返回Json数据
         }
+        public static string PostApiTokenTLS_12(string url, string data)
+        {
+            try
+            {
+                // 1. 设置 TLS 版本
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+                // 禁用Expect: 100-continue，这是.NET Framework的另一个大坑
+                ServicePointManager.Expect100Continue = false;
+
+                // 禁用SSLv3，防止安全漏洞
+                //ServicePointManager.SecurityProtocol &= ~SecurityProtocolType.Ssl3;
+
+                // 增加默认连接限制
+                ServicePointManager.DefaultConnectionLimit = 100;
+
+                // 2. 创建请求
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.ContentType = "application/json";
+                //request.ContentType = "application/x-www-form-urlencoded";
+                request.Timeout = 30000;
+                request.KeepAlive = false;
+
+                // 3. 写入请求数据
+                byte[] payload = Encoding.UTF8.GetBytes(data);
+                request.ContentLength = payload.Length;
+
+                using (Stream writer = request.GetRequestStream())
+                {
+                    writer.Write(payload, 0, payload.Length);
+                }
+
+                // 4. 获取响应
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream s = response.GetResponseStream())
+                using (StreamReader sRead = new StreamReader(s))
+                {
+                    string postContent = sRead.ReadToEnd();
+                    return postContent;
+                }
+            }
+            catch (WebException ex)
+            {
+                // 记录详细错误信息
+                string errorMsg = $"请求失败: {ex.Message}";
+                if (ex.Response != null)
+                {
+                    using (StreamReader reader = new StreamReader(ex.Response.GetResponseStream()))
+                    {
+                        errorMsg += $"\n响应内容: {reader.ReadToEnd()}";
+                    }
+                }
+                throw new Exception(errorMsg, ex);
+            }
+        }
+        public static string PostOAuthToken(string url, string clientId, string clientSecret, string username, string password)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                ServicePointManager.Expect100Continue = false;
+                ServicePointManager.DefaultConnectionLimit = 100;
+
+                // ★ 方式1：client_id 和 client_secret 放在 URL 参数中
+                string fullUrl = $"{url}?client_id={clientId}&client_secret={clientSecret}";
+
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(fullUrl);
+                request.Method = "POST";
+                request.ContentType = "application/x-www-form-urlencoded";
+                request.Timeout = 30000;
+                request.KeepAlive = false;
+
+                // ★ 只发送 grant_type, username, password（表单格式）
+                string postData = $"grant_type=password&username={username}&password={password}";
+                byte[] payload = Encoding.UTF8.GetBytes(postData);
+                request.ContentLength = payload.Length;
+
+                using (Stream writer = request.GetRequestStream())
+                {
+                    writer.Write(payload, 0, payload.Length);
+                }
+
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream s = response.GetResponseStream())
+                using (StreamReader sRead = new StreamReader(s))
+                {
+                    return sRead.ReadToEnd();
+                }
+            }
+            catch (WebException ex)
+            {
+                string errorMsg = $"请求失败: {ex.Message}";
+                if (ex.Response != null)
+                {
+                    using (StreamReader reader = new StreamReader(ex.Response.GetResponseStream()))
+                    {
+                        errorMsg += $"\n响应内容: {reader.ReadToEnd()}";
+                    }
+                }
+                throw new Exception(errorMsg, ex);
+            }
+        }
+
         public static string PostData(string strUrl, string xmlData = "") {
             string strTemp = "";
             try {

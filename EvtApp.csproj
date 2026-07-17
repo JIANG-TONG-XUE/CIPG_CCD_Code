@@ -311,6 +311,7 @@
     <Compile Include="Controller\Drivers\HmbarometerDriver.cs" />
     <Compile Include="Controller\Drivers\HttpServerDriver.cs" />
     <Compile Include="Controller\Drivers\MateriaLampDriver.cs" />
+    <Compile Include="Controller\Drivers\MomDriver.cs" />
     <Compile Include="Controller\Drivers\SpotcheckDriver.cs" />
     <Compile Include="Controller\Drivers\TcpClientDriver.cs" />
     <Compile Include="Controller\Drivers\TcpServerDriver.cs" />
@@ -347,6 +348,7 @@
     <Compile Include="Controller\Handles\MeasureHandle.cs" />
     <Compile Include="Controller\Handles\AOIStationHandle.cs" />
     <Compile Include="Controller\Handles\LabelingHandle.cs" />
+    <Compile Include="Controller\Handles\MomHandlecs.cs" />
     <Compile Include="Controller\Handles\MultiaxisScrewHandle.cs" />
     <Compile Include="Controller\Handles\OldCcdHandle.cs" />
     <Compile Include="Controller\Handles\PumpingHandle.cs" />
@@ -408,6 +410,11 @@
     <Compile Include="modle\IOModle\LabellerStatiomIoModle.cs" />
     <Compile Include="modle\IOModle\ManualStationIO.cs" />
     <Compile Include="modle\IOModle\PumpingIoModle.cs" />
+    <Compile Include="modle\MOMInfoModel\CheckItem.cs" />
+    <Compile Include="modle\MOMInfoModel\FixSnInfo.cs" />
+    <Compile Include="modle\MOMInfoModel\MomResponsecs.cs" />
+    <Compile Include="modle\MOMInfoModel\TechItem.cs" />
+    <Compile Include="modle\MOMInfoModel\TestSnInfo.cs" />
     <Compile Include="modle\NailsModel\NailModle.cs" />
     <Compile Include="modle\Product\ProductModle.cs" />
     <Compile Include="modle\PumpingModel\PumpingDataModel.cs" />

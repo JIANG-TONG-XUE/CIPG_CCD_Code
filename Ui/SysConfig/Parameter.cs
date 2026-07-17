@@ -44,7 +44,10 @@ namespace EvtApp.Ui.SysConfig
                     AddControl(new Drivercfg());
                     break;
                 case "流程配置":
-                    AddControl(new Processcfg());
+                    AddControl(new Processcfg()); 
+                    break;
+                case "可视化流程配置":
+                    AddControl(new ProcessVisualCfg()); 
                     break;
                 case "硬件工具":
                     AddControl(new DriverTools());
@@ -77,6 +80,7 @@ namespace EvtApp.Ui.SysConfig
                 tvMenu.Nodes.Add("料仓配置");
                 tvMenu.Nodes.Add("IO配置");
                 tvMenu.Nodes.Add("流程配置");
+                tvMenu.Nodes.Add("可视化流程配置"); 
                 tvMenu.Nodes.Add("硬件配置");
             }
 

@@ -288,7 +288,6 @@ namespace EvtApp.Controller.Handles {
             }
         }
 
-
         [ProcessHandler("CheckPassTime", "条码转换")]
         [Param("LimitTime", DataType.String, "14")]
         [Param("FailProcess", DataType.String, "WriteResponse")]

@@ -37,9 +37,9 @@ namespace EvtApp.Ui.SysConfig
             // panel
             // 
             this.panel.Location = new System.Drawing.Point(160, -1);
-            this.panel.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.panel.Margin = new System.Windows.Forms.Padding(4);
             this.panel.Name = "panel";
-            this.panel.Size = new System.Drawing.Size(908, 665);
+            this.panel.Size = new System.Drawing.Size(1686, 1056);
             this.panel.TabIndex = 1;
             // 
             // tvMenu
@@ -56,7 +56,7 @@ namespace EvtApp.Ui.SysConfig
             this.tvMenu.ItemHeight = 50;
             this.tvMenu.Location = new System.Drawing.Point(0, 0);
             this.tvMenu.LstTips = ((System.Collections.Generic.Dictionary<string, string>)(resources.GetObject("tvMenu.LstTips")));
-            this.tvMenu.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.tvMenu.Margin = new System.Windows.Forms.Padding(4);
             this.tvMenu.Name = "tvMenu";
             this.tvMenu.NodeBackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(43)))), ((int)(((byte)(51)))));
             this.tvMenu.NodeDownPic = ((System.Drawing.Image)(resources.GetObject("tvMenu.NodeDownPic")));
@@ -71,7 +71,7 @@ namespace EvtApp.Ui.SysConfig
             this.tvMenu.ShowLines = false;
             this.tvMenu.ShowPlusMinus = false;
             this.tvMenu.ShowRootLines = false;
-            this.tvMenu.Size = new System.Drawing.Size(152, 664);
+            this.tvMenu.Size = new System.Drawing.Size(152, 1055);
             this.tvMenu.TabIndex = 0;
             this.tvMenu.TipFont = new System.Drawing.Font("Microsoft Sans Serif", 12F);
             this.tvMenu.TipImage = ((System.Drawing.Image)(resources.GetObject("tvMenu.TipImage")));
@@ -81,10 +81,10 @@ namespace EvtApp.Ui.SysConfig
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1067, 664);
+            this.ClientSize = new System.Drawing.Size(1849, 1055);
             this.Controls.Add(this.tvMenu);
             this.Controls.Add(this.panel);
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "Parameter";
             this.Text = "参数配置";
             this.Closed += new System.EventHandler(this.Parameter_Close);
