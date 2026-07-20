@@ -78,6 +78,9 @@ namespace EvtApp.Common.Config
         public string CheckIN = true.ToString();
         [Description("MES-CheckOUT")]
         public string CheckOUT = true.ToString();
+        [Description("UseNewMes")]
+        public string UseNewMes = true.ToString();
+        
         [Description("MES-UploadData")]
         public string UploadData;
         [Description("MES-EnableApi")]
@@ -151,6 +154,7 @@ namespace EvtApp.Common.Config
             ConfigHelps.ReadStr("NextStation", ref NextStation);
             ConfigHelps.ReadStr("CheckIN", ref CheckIN);
             ConfigHelps.ReadStr("CheckOUT", ref CheckOUT);
+            ConfigHelps.ReadStr("UseNewMes", ref UseNewMes);
             ConfigHelps.ReadStr("UploadCfg", ref UploadCfg);
             ConfigHelps.ReadStr("HikvisionMac", ref HikvisionMac);
             ConfigHelps.ReadBool("PipeNail", ref PipeNail);

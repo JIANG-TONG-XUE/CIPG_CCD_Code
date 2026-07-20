@@ -99,7 +99,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（LoginVerification）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -133,7 +133,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetUserInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -168,7 +168,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetUserAllInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -216,7 +216,7 @@ namespace EvtApp.Controller.Drivers
                     ret = JsonConvert.SerializeObject(res);
                     Log.LogInfo("[WebApi]方法（CheckTechRoute）结果：" + ret);
 
-                    return new DriverHandlerResult(true, ret);
+                    return new DriverHandlerResult(true, res);
                 }
                 catch (Exception ex)
                 {
@@ -273,7 +273,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（DevicePassSnAct）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -330,7 +330,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（DeviceSaveInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -390,7 +390,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（UploadCheckData）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -465,7 +465,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（SaveTechInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -532,7 +532,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（SaveFixOnline）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -579,7 +579,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetTechItemSubInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -635,7 +635,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（DeviceKeySnBindAct）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -676,7 +676,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetProMoNumberInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -721,7 +721,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetProTechNextGroupInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -774,7 +774,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（DeviceProOutSnAct）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -828,7 +828,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（DeviceProOutSnBindAct）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -881,7 +881,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetProOutBindInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {
@@ -925,7 +925,7 @@ namespace EvtApp.Controller.Drivers
                 ret = JsonConvert.SerializeObject(res);
                 Log.LogInfo("[WebApi]方法（GetEsopFileInfo）结果：" + ret);
 
-                return new DriverHandlerResult(true, ret);
+                return new DriverHandlerResult(true, res);
             }
             catch (Exception ex)
             {

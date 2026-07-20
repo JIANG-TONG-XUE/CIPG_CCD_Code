@@ -78,7 +78,9 @@ namespace EvtApp.Ui.SysConfig
                 cb_CheckIN.Checked = Boolean.Parse(cfg.CheckIN);
             if (!string.IsNullOrEmpty(cfg.CheckOUT))
                 cb_CheckOUT.Checked = Boolean.Parse(cfg.CheckOUT);
-            if(!string.IsNullOrEmpty(cfg.OnlineBackup))
+            if (!string.IsNullOrEmpty(cfg.UseNewMes))
+                UseNewMes.Checked = Boolean.Parse(cfg.UseNewMes);
+            if (!string.IsNullOrEmpty(cfg.OnlineBackup))
                 cB_BackSave.Checked = Boolean.Parse(cfg.OnlineBackup);
             if(!string.IsNullOrEmpty(cfg.UseDefaultStation))
                 cB_UseStationConfig.Checked = Boolean.Parse(cfg.UseDefaultStation);
@@ -106,6 +108,7 @@ namespace EvtApp.Ui.SysConfig
             cfg.BaseCtAddTime = tb_BaseCtTime.Text;
             cfg.CheckIN = cb_CheckIN.Checked.ToString();
             cfg.CheckOUT = cb_CheckOUT.Checked.ToString();
+            cfg.UseNewMes = UseNewMes.Checked.ToString();
             cfg.OnlineBackup = cB_BackSave.Checked.ToString();
             cfg.UseDefaultStation = cB_UseStationConfig.Checked.ToString();
             cfg.OfflineStation = cB_OfflineStation.Checked.ToString();

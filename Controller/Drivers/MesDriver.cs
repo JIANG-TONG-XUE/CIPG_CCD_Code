@@ -161,7 +161,6 @@ namespace EvtApp.Controller.Drivers {
             return new DriverHandlerResult(true, ret);
         }
 
-
         [DriverHandler("EVT_GET_MO")]
         [Param("SerialNo", DataType.String, "V1.0-EVT-22.81.06.00006000002202207180079", Description = "dut serialno")]
         public IDriverHandlerResult EVT_GET_MO(ParamValue SerialNo) {
@@ -214,7 +213,6 @@ namespace EvtApp.Controller.Drivers {
 
             return new DriverHandlerResult(true, ret);
         }
-
 
         [DriverHandler("GET_MES_WORKOR_INFO")]
         [Param("MES_USER", DataType.String, "202102006", Description = "MES USER")]
@@ -739,7 +737,7 @@ namespace EvtApp.Controller.Drivers {
         }
 
 
-        // 定义响应数据模型
+        #region 定义响应数据模型
         public class SuccessResponse
         {
             public List<HeadItem> HEAD { get; set; }
@@ -779,6 +777,8 @@ namespace EvtApp.Controller.Drivers {
             return $"错误代码: {errorResponse.code}";
         }
 
+
+        #endregion
         [DriverHandler("Add_FixTools")]
         [Param("projectSN", DataType.String, "V1.0-EVT-070000000100500436202511071677", Description = "dut serialno")]
         [Param("fixSn", DataType.String, "EVT-B-A03-07-003", Description = "dut serialno")]
@@ -872,39 +872,7 @@ namespace EvtApp.Controller.Drivers {
                 return new DriverHandlerResult(false, ret);
             }
         }
-        class QueryParames { 
-        
-            public string cmd { set; get; }
-            public string work_order { set; get; }
-            public string mo_number { set; get; }
-            public string workstation_sn { set; get; }
-            public string sn { set; get; }
-            public string model { set; get; }
-            public string extension { set; get; }
-
-            public QueryParames(string Cmd,string Mo,string Sn, string Station = "",string WorkOrder = "",
-                string Model = "", string Extension = "") {
-
-                this.cmd = Cmd;
-                this.work_order = WorkOrder;
-                this.mo_number = Mo;
-                this.workstation_sn = Station;
-                this.sn = Sn;
-                this.model = Model;
-                this.extension = Extension;
-            }
-        }
-        class MesResult {
-            public string Res { set; get; }
-            public string Message { set; get; }
-            public string ResData { set; get; }
-        }
-        class MesResultV1
-        {
-            public string Res { set; get; }
-            public string Message { set; get; }
-            public List<SDtItem> sDt { get; set; }
-        }
+     
 
         [DriverHandler("GetQueryParames")]
         [Param("MoNumber", DataType.String, "1600000731A01")]
@@ -1029,7 +997,6 @@ namespace EvtApp.Controller.Drivers {
             return new DriverHandlerResult(false, $"0");
         }
 
-
         [DriverHandler("F_GET_JIG_SN_RES")]
         [Param("Sn", DataType.String, "V1.0-EVT-010000000110400924202502260016")]
         public DriverHandlerResult F_GET_JIG_SN_RES(ParamValue Sn)
@@ -1063,7 +1030,6 @@ namespace EvtApp.Controller.Drivers {
 
             return new DriverHandlerResult(false, $"0");
         }
-
 
         [DriverHandler("GetSwjGroupInfo")]
         [Param("Sn", DataType.String, "V1.0-EVT-010000000110400924202502260016")]
@@ -1153,7 +1119,7 @@ namespace EvtApp.Controller.Drivers {
         }
     }
 
-    // 定义响应模型
+#region 定义响应模型
     public class MesApiResponse<T>
     {
         [JsonProperty("id")]
@@ -1219,4 +1185,43 @@ namespace EvtApp.Controller.Drivers {
         public string SERIAL_NUMBER { set; get; }
         public double SEQ { set; get; }
     }
+
+    class QueryParames
+    {
+
+        public string cmd { set; get; }
+        public string work_order { set; get; }
+        public string mo_number { set; get; }
+        public string workstation_sn { set; get; }
+        public string sn { set; get; }
+        public string model { set; get; }
+        public string extension { set; get; }
+
+        public QueryParames(string Cmd, string Mo, string Sn, string Station = "", string WorkOrder = "",
+            string Model = "", string Extension = "")
+        {
+
+            this.cmd = Cmd;
+            this.work_order = WorkOrder;
+            this.mo_number = Mo;
+            this.workstation_sn = Station;
+            this.sn = Sn;
+            this.model = Model;
+            this.extension = Extension;
+        }
+    }
+    class MesResult
+    {
+        public string Res { set; get; }
+        public string Message { set; get; }
+        public string ResData { set; get; }
+    }
+    class MesResultV1
+    {
+        public string Res { set; get; }
+        public string Message { set; get; }
+        public List<SDtItem> sDt { get; set; }
+    }
+
+#endregion
 }

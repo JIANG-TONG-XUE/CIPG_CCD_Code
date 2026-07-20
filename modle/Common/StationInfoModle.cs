@@ -140,6 +140,11 @@ namespace EvtApp.modle.Common {
         public bool MesCheckOut {
             get => bool.Parse(config.CheckOUT);
         }
+        public bool UseNewMes
+        {
+            get => bool.Parse(config.UseNewMes);
+        }
+
         public bool UseDefaultStation {
 
             get {

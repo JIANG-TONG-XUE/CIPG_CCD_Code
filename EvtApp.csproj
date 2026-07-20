@@ -413,6 +413,7 @@
     <Compile Include="modle\MOMInfoModel\CheckItem.cs" />
     <Compile Include="modle\MOMInfoModel\FixSnInfo.cs" />
     <Compile Include="modle\MOMInfoModel\MomResponsecs.cs" />
+    <Compile Include="modle\MOMInfoModel\ProOutBindItem.cs" />
     <Compile Include="modle\MOMInfoModel\TechItem.cs" />
     <Compile Include="modle\MOMInfoModel\TestSnInfo.cs" />
     <Compile Include="modle\NailsModel\NailModle.cs" />

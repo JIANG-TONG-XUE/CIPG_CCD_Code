@@ -1,6 +1,7 @@
 ﻿using EvtApp.Controller.Drivers;
 using EvtApp.Execption;
 using EvtApp.modle.Common;
+using EvtApp.modle.MOMInfoModel;
 using EvtApp.modle.Product;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
@@ -34,12 +35,20 @@ namespace EvtApp.Controller.Handles {
                 var RepleaseP01 = bool.Parse(context.CurrentProc.Param("RepleaseP01"));
 
                 if (!context.StationInfo.MesCheckIn) {
-
+                    //提示MES被屏蔽确认
+                    context.CurrentProc.Result = ProcessStatus.Error;
+                    context.Message = $"MES校验被屏蔽确认,请确认";
+                    MessageBox.Show(context.Message);
                     return new ProcessResult(context.CurrentProcIndex + 1);
                 }
 
                 if (context.StationInfo.SpotCheck) {
 
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                if (context.StationInfo.UseNewMes)
+                {
                     return new ProcessResult(context.CurrentProcIndex + 1);
                 }
 
@@ -91,6 +100,7 @@ namespace EvtApp.Controller.Handles {
                 var failProcess = context.CurrentProc.Param("FailProcess");
                 var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
                 var mes = new MesDriver();
+                var mom = new MomDriver();
 
                 if (context.StationInfo.MesCheckIn) {
 
@@ -124,6 +134,41 @@ namespace EvtApp.Controller.Handles {
 
                         return new ProcessResult(context.CurrentProcIndex + 1);
                     }
+
+                    #region MOM
+                    if (context.StationInfo.UseNewMes)
+                    {
+
+                      var staionCheck = mom.CheckTechRoute(
+                      new ParamValue("DeviceSn"," "),
+                      new ParamValue("WorkSn", WorkCenter),
+                      new ParamValue("ProgramName"," "),
+                      new ParamValue("OpTime"," "),
+                      new ParamValue("OpUser", context.StationInfo.Worker),
+                      new ParamValue("DataAuth","1001"),
+                      new ParamValue("SerialNo", context.StationInfo.ProductSn));
+
+                        var checkResult = JsonConvert.DeserializeObject<MomResponsecs<object>>(staionCheck.Message);
+
+                        if (!checkResult.IsSuccess)
+                        {
+
+                            context.CurrentProc.Result = ProcessStatus.Fail;
+                            context.Message = $"Mes 工站校验{checkResult.Msg}";
+
+                            var from = new CountdownFrom(15, $"Mes校验不做,匹配失败流程{context.Message}");
+                            from.ShowDialog();
+
+                            return new ProcessResult(failProcessIndex);
+                        }
+                        else if (checkResult.IsSuccess)
+                        {
+
+                            return new ProcessResult(context.CurrentProcIndex + 1);
+                        }
+                    }
+
+                     #endregion
 
                     var StaionCheck = mes.IS_WORKSTATION_ROUTE(
                         new ParamValue("SerialNo", context.StationInfo.ProductSn),
@@ -201,7 +246,11 @@ namespace EvtApp.Controller.Handles {
 
                 if (context.StationInfo.MesCheckIn) {
 
-                    var sncheck = mes.EVT_PASS_CHECK_G2(
+                    if (context.StationInfo.UseNewMes)
+                    {
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                        var sncheck = mes.EVT_PASS_CHECK_G2(
                         new ParamValue("StationSN", WorkCenter),
                         new ParamValue("ModelNo", context.StationInfo.Mo),
                         new ParamValue("SerialNo", context.StationInfo.ProductSn),
@@ -360,6 +409,7 @@ namespace EvtApp.Controller.Handles {
             try
             {
                 var mes = new MesDriver();
+                var mom = new MomDriver();
                 var tools = new UtilsTools();
 
                 if (context.StationInfo.SpotCheck) {
@@ -382,26 +432,8 @@ namespace EvtApp.Controller.Handles {
                     if (context.StationInfo.UseDefaultStation) {
                         WorkCenter = context.BasicConfig.Station;
                     }
-
-                    //NG不判定不良
-                    var result = "OK";
-                    if (bool.Parse(context.CurrentProc.Param("CanPassNg"))) {
                        
-                        result = (context.Result == ProcessStatus.NG) ? "NG" : "OK";
-                        context.Result = ProcessStatus.Unknow;
-
-                    } else {
-
-                        if (context.Result == ProcessStatus.NG) {
-
-                            context.Result = ProcessStatus.Pass;
-
-                            return new ProcessResult(context.CurrentProcIndex + 1);
-                        }
-                    }
-
-                    context.Result = ProcessStatus.Pass;
-
+                    var result = (context.Result == ProcessStatus.NG) ? "NG" : "OK";
                     var nginfo = "null";
                     var ngcode = "null";
 
@@ -409,17 +441,134 @@ namespace EvtApp.Controller.Handles {
 
                         ngcode = context.CurrentProc.Param("NgCode");
                         nginfo = context.CurrentProc.Param("NgMsg");
-
-                        //取消人工判定打不良
-                        //MessageBoxButtons messButton = MessageBoxButtons.OKCancel;
-                        //DialogResult chose = MessageBox.Show($"请确认是否打不良：\n\r" +
-                        //    $"确认 ---> 打不良\n\r" +
-                        //    $"取消 ---> 不过站放行，等待后面重新投入", "提示", messButton);
-                        //if (chose != DialogResult.OK)
-                        //{
-                        //    return new ProcessResult(context.CurrentProcIndex + 1);
-                        //}                    
+                        
                     }
+
+                    #region MOM
+                    if (context.StationInfo.UseNewMes)
+                    {
+                        for (int i = 0; i < 3; i++)
+                        {
+
+                            var snpass = mom.DevicePassSnAct(
+                                  new ParamValue("DeviceSn", " "),
+                                  new ParamValue("WorkSn", WorkCenter),
+                                  new ParamValue("ProgramName", " "),
+                                  new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                  new ParamValue("Result", "OK"),
+                                  new ParamValue("OpTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                                  new ParamValue("OpUser", context.StationInfo.Worker),
+                                  new ParamValue("DataAuth", "1001")
+                              );
+
+                            // 解析返回结果
+                            var response = JsonConvert.DeserializeObject<MomResponsecs<object>>(snpass.Message);
+                            if (!response.IsSuccess)
+                            {
+
+                                context.Message = $"Mes SN过站失败：{response.Msg}";
+                                MessageBox.Show($"{context.Message},点击确认后，会继续尝试过站，当尝试{i + 1}/3次后，将自动放行");
+                            }
+                            else
+                            {
+                                if (response.IsSuccess)
+                                {
+
+                                    //插入过站数据到数据库里
+                                    var database = tools.GetDatabaseDriver();
+                                    database.RecordProductWorkInfo(
+                                        new ParamValue("ProductSN", context.StationInfo.ProductSn),
+                                        new ParamValue("ProductCode", context.StationInfo.ProductSn.Substring(9, 18)),
+                                        new ParamValue("StartTime", context.StationInfo.StartWork.ToString("yyyy-MM-dd HH:mm:ss")),
+                                        new ParamValue("EndTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                                        new ParamValue("WorkTime", (DateTime.Now - context.StationInfo.StartWork).TotalSeconds.ToString()));
+
+                                    Task.Run(() => {
+                                        UtilsTools.UpdateWorkInfoShow();
+                                    });
+
+                                    Task.Run(() => {
+
+                                        var from = new CountdownFrom(3, $"[{context.StationInfo.ProductSn}]测试完成进行{result}过站：{snpass.Message}");
+                                        from.ShowDialog();
+                                    });
+
+                                    if (context.StationInfo.ChangeToOutSN && result == "OK")
+                                    {
+
+
+                                        Task.Run(() => {
+
+                                            var from = new CountdownFrom(3, $"工艺配置条码转换，即将进行条码转换！");
+                                            from.ShowDialog();
+                                        });
+
+
+                                        for (int index = 0; index < 3; index++)
+                                        {
+         
+                                            var bindInfo = mom.GetProOutBindInfo(
+                                                    new ParamValue("DataAuth", "1001"),
+                                                    new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                                    new ParamValue("OutSn", " ")); // 如果只查产品SN，出厂条码传空
+
+                                            // 解析绑定记录结果
+                                            var bindResponse = JsonConvert.DeserializeObject<MomResponsecs<List<ProOutBindItem>>>(bindInfo.Message);
+                                            if (!bindResponse.IsSuccess)
+                                            { 
+                                                context.Message = $"Mes 出厂条码查询失败：{bindResponse.Msg}";
+                                                var from = new CountdownFrom(3, $"{ context.Message}.重复尝试:{i + 1}/{3}.");
+                                                from.ShowDialog();
+                                                continue;
+                                            }
+
+                                            if (bindResponse.IsSuccess && bindResponse.Data != null)
+                                            {
+
+                                                string outSn = bindResponse.Data[0].OutSn;
+                                                var bindActInfo = mom.DeviceProOutSnBindAct(
+                                                    new ParamValue("DeviceSn", " "),
+                                                    new ParamValue("WorkSn", WorkCenter),
+                                                    new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                                    new ParamValue("OutSn", outSn),
+                                                    new ParamValue("OpTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                                                    new ParamValue("OpUser", context.StationInfo.Worker),
+                                                    new ParamValue("DataAuth", "1001"));
+
+                                              // 解析绑定结果
+                                                var bindActResponse = JsonConvert.DeserializeObject<MomResponsecs<object>>(bindActInfo.Message);
+                                                if (!bindActResponse.IsSuccess)
+                                                {
+                                                    context.Message = $"Mes 出厂条码绑定失败：{bindActResponse.Msg}";
+                                                    var from = new CountdownFrom(3, $"{ context.Message}.重复尝试:{i + 1}/{3}.");
+                                                    from.ShowDialog();
+                                                    continue;
+                                                }
+                                                else
+                                                {
+                                                    context.Message = $"Mes 出厂条码绑定成功";
+                                                    var from = new CountdownFrom(3, context.Message);
+                                                    from.ShowDialog();
+                                                    break;
+                                                }
+
+                                            }
+
+                                        }
+                                    }
+
+                                    context.Result = ProcessStatus.Pass;
+                                    return new ProcessResult(context.CurrentProcIndex + 1);
+                                }
+
+                                context.Message = $"Mes SN过站失败：{snpass.Message}";
+                                MessageBox.Show($"{context.Message},点击确认后，会继续尝试过站，当尝试{i + 1}/3次后，将自动放行");
+                            }
+                        }
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                    #endregion
 
                     for (int i = 0; i < 3; i++) {
 
