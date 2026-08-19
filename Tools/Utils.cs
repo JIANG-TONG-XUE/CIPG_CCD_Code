@@ -1124,8 +1124,8 @@ namespace EvtApp.Tools
                 {
                     string name = System.IO.Path.GetFileName(file);
                     string dest = System.IO.Path.Combine(destFolder, name);
-                    System.IO.File.Copy(file, dest);//复制文件
-                    System.IO.File.Delete(file);//删除文件
+                    // 直接移动，比复制+删除快很多
+                    System.IO.File.Move(file, dest);
 
                     //保存图片地址
                     var StationInfo = new StationInfoModle();

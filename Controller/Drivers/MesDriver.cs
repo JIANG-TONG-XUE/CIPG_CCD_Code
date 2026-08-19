@@ -64,7 +64,7 @@ namespace EvtApp.Controller.Drivers {
             //Do Nothing
         }
 
-        [DriverHandler("Test_Upload_Lable")]
+        [DriverHandler("Test_Upload_Lable", "一厂使用")]
         [Param("data", DataType.String, " ")]
         public IDriverHandlerResult Test_Upload_Lable(ParamValue data)
         {
@@ -80,6 +80,31 @@ namespace EvtApp.Controller.Drivers {
 
                 var ress = JsonConvert.DeserializeObject<ResponseResult>(ret);
                 
+                return new DriverHandlerResult(ress.Success, ret);
+            }
+            catch (Exception ex)
+            {
+                ret += ex.ToString();
+                MessageBox.Show("校验二维码规则接口（DataUpload）异常：" + ex.ToString());
+                return new DriverHandlerResult(false, ret);
+            }
+        }
+        [DriverHandler("Test_Upload_Lable2", "二厂使用")]
+        [Param("data", DataType.String, " ")]
+        public IDriverHandlerResult Test_Upload_Lable2(ParamValue data)
+        {
+
+            string ret = "调用接口失败，上传二维码数据";
+            try
+            {
+                string Url = "http://192.168.50.76:9000/api/DataUpload";
+                Log.LogInfo("[测试工程部]方法（DataUpload）请求：" + Url + $"参数：{data}");
+                var resstr2 = HttpHelper.HttpPost(Url, data.Value);
+                ret = resstr2.Trim('\"').Replace("\\", "");
+                Log.LogInfo("[测试工程部]方法（DataUpload）结果：" + ret);
+
+                var ress = JsonConvert.DeserializeObject<ResponseResult>(ret);
+
                 return new DriverHandlerResult(ress.Success, ret);
             }
             catch (Exception ex)
@@ -1115,6 +1140,47 @@ namespace EvtApp.Controller.Drivers {
                 // MessageBox.Show("MES接口调用异常，请查看日志详情");
 
                 return new DriverHandlerResult(false, $"系统异常: {ex.Message}");
+            }
+        }
+
+        [DriverHandler("GetProductSnByKeySn")]
+        [Param("KeySn", DataType.String, "V1.0-EVT-010000000110400924202502260016")]
+        public DriverHandlerResult GetProductSnByKeySn(ParamValue KeySn)
+        {
+            try
+            {
+                string Url = UrlBase + "GetProductSnByKeySn?" +
+                    $"KeySn={KeySn.Value}";
+
+                Log.LogInfo($"MES新接口webapi调用（GetProductSnByKeySn）:{Url}");
+                var resstr2 = HttpHelper.HttpGet(Url, "");
+
+                Log.LogInfo($"MES新接口webapi调用（GetProductSnByKeySn）返回结果:{resstr2}");
+
+                // 用冒号分割
+                string[] parts = resstr2.Split(':');
+                if (parts.Length >= 2)
+                {
+                    string status = parts[0].Trim('"'); // 获取状态 "NG" 或 "OK"
+                    string message = parts[1].Trim('"'); // 获取消息内容
+
+                    if (status == "NG")
+                    {
+                        return new DriverHandlerResult(false, message);
+                    }
+                    else if (status == "OK")
+                    {
+                        return new DriverHandlerResult(true, message);
+                    }
+                }
+
+                return new DriverHandlerResult(false, $"未知响应格式: {resstr2}");
+            }
+            catch (Exception ex)
+            {
+                Log.LogError($"MES新接口webapi调用（GetProductSnByKeySn）异常：{ex}");
+                MessageBox.Show("MES新接口webapi调用（GetProductSnByKeySn）异常：" + ex.ToString());
+                return new DriverHandlerResult(false, $"调用异常: {ex.Message}");
             }
         }
     }

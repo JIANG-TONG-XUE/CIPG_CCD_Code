@@ -411,7 +411,9 @@
     <Compile Include="modle\IOModle\ManualStationIO.cs" />
     <Compile Include="modle\IOModle\PumpingIoModle.cs" />
     <Compile Include="modle\MOMInfoModel\CheckItem.cs" />
+    <Compile Include="modle\MOMInfoModel\EmployeeBaseInfo.cs" />
     <Compile Include="modle\MOMInfoModel\FixSnInfo.cs" />
+    <Compile Include="modle\MOMInfoModel\LoginItem.cs" />
     <Compile Include="modle\MOMInfoModel\MomResponsecs.cs" />
     <Compile Include="modle\MOMInfoModel\ProOutBindItem.cs" />
     <Compile Include="modle\MOMInfoModel\TechItem.cs" />

@@ -248,6 +248,7 @@ namespace EvtApp.Controller.Handles {
 
                     if (context.StationInfo.UseNewMes)
                     {
+                        context.StationInfo.StartWork = DateTime.Now;
                         return new ProcessResult(context.CurrentProcIndex + 1);
                     }
                         var sncheck = mes.EVT_PASS_CHECK_G2(
@@ -337,7 +338,7 @@ namespace EvtApp.Controller.Handles {
             }
         }
 
-        [ProcessHandler("CheckPassTime", "条码转换")]
+        [ProcessHandler("CheckPassTime", "")]
         [Param("LimitTime", DataType.String, "14")]
         [Param("FailProcess", DataType.String, "WriteResponse")]
         [Param("ErrorProcess", DataType.String, "Finalize")]
@@ -399,8 +400,8 @@ namespace EvtApp.Controller.Handles {
 
         [ProcessHandler("MesCheckOut", "过站校验")]
         [Param("Station", DataType.String, "JASS04A-01A")]
-        [Param("NgCode", DataType.String, "A05")]
-        [Param("NgMsg", DataType.String, "自动锁附判定不良")]
+        [Param("NgCode", DataType.String, "A8")]
+        [Param("NgMsg", DataType.String, "CCD检测NG")]
         [Param("CanPassNg", DataType.String, "true")]
         [Param("FailProcess", DataType.String, "WriteResponse")]
         [Param("ErrorProcess", DataType.String, "Finalize")]
@@ -455,7 +456,7 @@ namespace EvtApp.Controller.Handles {
                                   new ParamValue("WorkSn", WorkCenter),
                                   new ParamValue("ProgramName", " "),
                                   new ParamValue("ProSn", context.StationInfo.ProductSn),
-                                  new ParamValue("Result", "OK"),
+                                  new ParamValue("Result", result),
                                   new ParamValue("OpTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
                                   new ParamValue("OpUser", context.StationInfo.Worker),
                                   new ParamValue("DataAuth", "1001")
@@ -471,61 +472,64 @@ namespace EvtApp.Controller.Handles {
                             }
                             else
                             {
-                                if (response.IsSuccess)
+                                //插入过站数据到数据库里
+                                var database = tools.GetDatabaseDriver();
+                                database.RecordProductWorkInfo(
+                                    new ParamValue("ProductSN", context.StationInfo.ProductSn),
+                                    new ParamValue("ProductCode", context.StationInfo.ProductSn.Substring(9, 18)),
+                                    new ParamValue("StartTime", context.StationInfo.StartWork.ToString("yyyy-MM-dd HH:mm:ss")),
+                                    new ParamValue("EndTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                                    new ParamValue("WorkTime", (DateTime.Now - context.StationInfo.StartWork).TotalSeconds.ToString()));
+
+                                Task.Run(() => {
+                                    UtilsTools.UpdateWorkInfoShow();
+                                });
+
+                                Task.Run(() => {
+
+                                    var from = new CountdownFrom(3, $"[{context.StationInfo.ProductSn}]测试完成进行{result}过站：{snpass.Message}");
+                                    from.ShowDialog();
+                                });
+
+                                if (context.StationInfo.ChangeToOutSN && result == "OK")
                                 {
 
-                                    //插入过站数据到数据库里
-                                    var database = tools.GetDatabaseDriver();
-                                    database.RecordProductWorkInfo(
-                                        new ParamValue("ProductSN", context.StationInfo.ProductSn),
-                                        new ParamValue("ProductCode", context.StationInfo.ProductSn.Substring(9, 18)),
-                                        new ParamValue("StartTime", context.StationInfo.StartWork.ToString("yyyy-MM-dd HH:mm:ss")),
-                                        new ParamValue("EndTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
-                                        new ParamValue("WorkTime", (DateTime.Now - context.StationInfo.StartWork).TotalSeconds.ToString()));
-
-                                    Task.Run(() => {
-                                        UtilsTools.UpdateWorkInfoShow();
-                                    });
-
                                     Task.Run(() => {
 
-                                        var from = new CountdownFrom(3, $"[{context.StationInfo.ProductSn}]测试完成进行{result}过站：{snpass.Message}");
+                                        var from = new CountdownFrom(3, $"工艺配置条码转换，即将进行条码转换！");
                                         from.ShowDialog();
                                     });
 
-                                    if (context.StationInfo.ChangeToOutSN && result == "OK")
+
+                                    for (int index = 0; index < 3; index++)
                                     {
-
-
-                                        Task.Run(() => {
-
-                                            var from = new CountdownFrom(3, $"工艺配置条码转换，即将进行条码转换！");
-                                            from.ShowDialog();
-                                        });
-
-
-                                        for (int index = 0; index < 3; index++)
-                                        {
          
-                                            var bindInfo = mom.GetProOutBindInfo(
-                                                    new ParamValue("DataAuth", "1001"),
-                                                    new ParamValue("ProSn", context.StationInfo.ProductSn),
-                                                    new ParamValue("OutSn", " ")); // 如果只查产品SN，出厂条码传空
+                                        var bindInfo = mom.GetProOutBindInfo(
+                                                new ParamValue("DataAuth", "1001"),
+                                                new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                                new ParamValue("OutSn", " ")); // 如果只查产品SN，出厂条码传空
 
-                                            // 解析绑定记录结果
-                                            var bindResponse = JsonConvert.DeserializeObject<MomResponsecs<List<ProOutBindItem>>>(bindInfo.Message);
-                                            if (!bindResponse.IsSuccess)
-                                            { 
-                                                context.Message = $"Mes 出厂条码查询失败：{bindResponse.Msg}";
-                                                var from = new CountdownFrom(3, $"{ context.Message}.重复尝试:{i + 1}/{3}.");
-                                                from.ShowDialog();
-                                                continue;
-                                            }
+                                        // 解析绑定记录结果
+                                        var bindResponse = JsonConvert.DeserializeObject<MomResponsecs<ProOutBindData>>(bindInfo.Message);
+                                        if (bindResponse == null 
+                                            && !bindResponse.IsSuccess)
+                                        { 
+                                            context.Message = $"Mes 出厂条码查询失败：{bindResponse.Msg}";
+                                            var from = new CountdownFrom(3, $"{ context.Message}.重复尝试:{i + 1}/{3}.");
+                                            from.ShowDialog();
+                                            continue;
+                                        }
 
-                                            if (bindResponse.IsSuccess && bindResponse.Data != null)
+                                        if (bindResponse.IsSuccess && bindResponse.Data != null)
+                                        {
+                                        
+                                            var snList = bindResponse.Data.SnList.OrderByDescending(a=>a.BingTime).ToList();
+
+                                            if (snList != null && snList.Count > 0)
                                             {
-
-                                                string outSn = bindResponse.Data[0].OutSn;
+                                                // 获取第一个绑定项
+                                                var firstItem = snList[0];
+                                                string outSn = firstItem.OutSn;  
                                                 var bindActInfo = mom.DeviceProOutSnBindAct(
                                                     new ParamValue("DeviceSn", " "),
                                                     new ParamValue("WorkSn", WorkCenter),
@@ -535,7 +539,7 @@ namespace EvtApp.Controller.Handles {
                                                     new ParamValue("OpUser", context.StationInfo.Worker),
                                                     new ParamValue("DataAuth", "1001"));
 
-                                              // 解析绑定结果
+                                                // 解析绑定结果
                                                 var bindActResponse = JsonConvert.DeserializeObject<MomResponsecs<object>>(bindActInfo.Message);
                                                 if (!bindActResponse.IsSuccess)
                                                 {
@@ -551,18 +555,20 @@ namespace EvtApp.Controller.Handles {
                                                     from.ShowDialog();
                                                     break;
                                                 }
-
                                             }
+                                              
 
                                         }
+
+                                        
                                     }
 
                                     context.Result = ProcessStatus.Pass;
                                     return new ProcessResult(context.CurrentProcIndex + 1);
                                 }
 
-                                context.Message = $"Mes SN过站失败：{snpass.Message}";
-                                MessageBox.Show($"{context.Message},点击确认后，会继续尝试过站，当尝试{i + 1}/3次后，将自动放行");
+                                context.Result = ProcessStatus.Pass;
+                                return new ProcessResult(context.CurrentProcIndex + 1);
                             }
                         }
 

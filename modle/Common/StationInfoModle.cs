@@ -409,5 +409,7 @@ namespace EvtApp.modle.Common {
             }
             get => _robotmoveban;
         }
+
+
     }
 }

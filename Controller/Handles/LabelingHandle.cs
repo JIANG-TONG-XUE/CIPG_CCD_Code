@@ -1,6 +1,7 @@
 ﻿using EvtApp.Controller.Drivers;
 using EvtApp.Execption;
 using EvtApp.modle.AOI;
+using EvtApp.modle.Common;
 using EvtApp.modle.IOModle;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
@@ -1265,6 +1266,213 @@ namespace EvtApp.Controller.Handles {
         }
 
 
+        [ProcessHandler("FirstProductManualJudge", "首件品质判定")]
+        [Param("SuccessProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("CheckDesc", DataType.String, "开换线，品质标签信息确认", Description = "nest step if process error")]
+        [Param("SuccessDesc", DataType.String, "判定标签信息OK", Description = "next process if fail")]
+        [Param("FailDesc", DataType.String, "判定标签信息NG，产品将打不良", Description = "nest step if process error")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult FirstProductManualJudge(IProcedureContext context)
+        {
+            try
+            {
+                var tools = new UtilsTools();
+                var database = tools.GetDatabaseDriver();
+
+                var checkdesc = $"{ context.CurrentProc.Param("CheckDesc")}";
+                var successdesc = $"{ context.CurrentProc.Param("SuccessDesc")}";
+                var faildesc = $"{ context.CurrentProc.Param("FailDesc")}";
+                int FinishCount = 0;
+                var res = database.GetFiniCount();
+                if (res.Success && !string.IsNullOrEmpty(res.Message))
+                {
+                    var datas = JsonConvert.DeserializeObject<List<ProductFinInfos>>(res.Message)
+                        .Where(a => a.SN.Substring(9, 18) == context.StationInfo.ProductSn.Substring(9, 18)).ToList();
+                    FinishCount = datas.Count;
+                }
+                else if (!res.Success)
+                {
+                    MessageBox.Show("获取历史过站信息失败,本次无法推送品质检验标签信息");
+                }
+                if ((FinishCount <= 0 || string.IsNullOrEmpty(res.Message))
+                    && !context.StationInfo.SpotCheck)
+                {
+
+                    AlarmFrom alarm = new AlarmFrom(
+                    AlarmType.IPQCCheck,
+                    context.BasicConfig.Station,
+                    "开换线首件标签品质确认");
+                    alarm.ShowDialog();
+
+                    MessageBoxButtons messButton = MessageBoxButtons.OKCancel;
+                    DialogResult result = MessageBox.Show($"{checkdesc}:\n\r" +
+                        $"确认 ---》{successdesc}\n\r" +
+                        $"取消 ---》 {faildesc}", $"提示", messButton);
+                    if (result != DialogResult.OK)
+                    {
+                        context.Result = ProcessStatus.NG;
+                    }
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+
+                }
+                else
+                {
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                ErrHandle.ReportWarn(ex);
+                Thread.Sleep(1000);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("TriggerDetection", "触发标签检测")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "next process if fail")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult TriggerDetection(IProcedureContext context)
+        {
+            try
+            {
+
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                if (failProcessIndex < 0)
+                {
+
+                    failProcessIndex = context.CurrentProcIndex;
+                }
+
+                if (!sendprint)
+                {
+                    //发送触发标签检测请求
+                    var Msg = new ParamValue("Msg", $"print;{context.StationInfo.ProductSn}");
+                    var ret = driver.TcpClienSendMsg(Msg);
+                    if (!ret.Success)
+                    {
+
+                        //通知
+                        ErrHandle.SendWarnMsg($"发送触发标签检测失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+                    else
+                    {
+                        sendprint = true;
+                    }
+                }
+
+                if (failTimes++ >= 30)
+                {
+
+                    //通知&报警
+                    ErrHandle.SendWarnMsg($"接收触发标签检测通知超时：{failTimes} S,请检查标签检测方案是否执行完成", context.BasicConfig.Station);
+                    AlarmFrom from = new AlarmFrom(AlarmType.LablePrintNG, context.BasicConfig.Station,
+                        $"接收触发标签检测完成通知超时，请确认是否完成，" +
+                        $"如果完成请点击确认,系统继续下一步，并重置连接;" +
+                        $"如果未完成，建议联系测试工程部，并重开软件");
+                    from.ShowDialog();
+
+                    //如果标签打印完成，可以直接判定跳入下一步取标签;并重连TCP服务端
+                    MessageBoxButtons messButton = MessageBoxButtons.YesNo;
+                    DialogResult result = MessageBox.Show($"请检查触发标签检测方案是否执行完成", "提示", messButton);
+                    if (result == DialogResult.Yes)
+                    {
+
+                        //客户端重连
+                        driver?.Disconnect();
+                        driver?.Connect();
+                        MessageBox.Show($"Socket:本台做完后请重启富特测试平台 && 上位机");
+
+                        failTimes = 0;
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+                    else
+                    {
+                        failTimes = 0;
+                        context.CurrentProc.Result = ProcessStatus.NoFound;
+                        return new ProcessResult(context.CurrentProcIndex);
+                    }
+
+                }
+
+                UtilsTools.Delay(1000);
+
+                //判断触发标签检测完成
+                var res = driver.TcpClientGetMsg();
+                if (res.Success)
+                {
+                    var msgs = JsonConvert.DeserializeObject<List<string>>(res.Message);
+                    for (int j = 0; j < msgs.Count; j++)
+                    {
+                        if (msgs[j].Contains("SUCCESS;"))
+                        {
+
+                            var tem = msgs[j].Split(';');
+
+                            context.StationInfo.ProductSn = tem[1];
+                            driver.TcpClientCleMsg();
+                            sendprint = false;
+                            failTimes = 0;
+
+                            return new ProcessResult(context.CurrentProcIndex + 1);
+                        }
+                        else
+                        {
+                            AlarmFrom from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.BasicConfig.Station,
+                             $"本台产品标签信息与模板信息不匹配");                           
+                            from.ShowDialog();
+                            MessageBoxButtons messButton = MessageBoxButtons.YesNo;
+                            DialogResult result = MessageBox.Show($"标签内容是否正确\n\r" +
+                            $"点击确认--->判断OK\n\r" +
+                            $"点击取消--->判定NG\n\r","提示", messButton);
+                            if (result == DialogResult.Yes)
+                            {
+                                driver.TcpClientCleMsg();
+                                sendprint = false;//失败之后下次可以继续测试
+                                context.Result = ProcessStatus.Pass;
+                                return new ProcessResult(context.CurrentProcIndex + 1);
+                            }
+                            else
+                            {
+                                driver.TcpClientCleMsg();
+                                sendprint = false;//失败之后下次可以继续测试
+                                context.Result = ProcessStatus.Fail;
+                                return new ProcessResult(context.CurrentProcIndex + 1);
+                            }
+
+                        }
+                    }
+                }
+
+                return new ProcessResult(context.CurrentProcIndex);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                if (errorProcessIndex < 0)
+                {
+
+                    errorProcessIndex = context.CurrentProcIndex;
+                }
+                ErrHandle.ReportWarn(ex);
+                Thread.Sleep(1000);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
     }
 
 }

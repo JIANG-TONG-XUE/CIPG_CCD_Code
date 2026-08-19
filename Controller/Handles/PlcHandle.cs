@@ -1,5 +1,6 @@
 ﻿using EvtApp.Controller.Drivers;
 using EvtApp.Execption;
+using EvtApp.modle.AOI;
 using EvtApp.modle.Common;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
@@ -1121,7 +1122,181 @@ namespace EvtApp.Controller.Handles {
                 ErrHandle.ReportWarn(ex);
                 UtilsTools.Delay(10000);
 
-                return new ProcessResult(context.CurrentProcIndex);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("Keyence3DwithPLCMeasureWithAlarm", "PLC与基恩士3D激光测量(带报警)")]
+        [Param("Program", DataType.String, "1")]
+        [Param("WaitSeconds", DataType.String, "1")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "Keyence3D", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "1801", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "18011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "18012", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult Keyence3DwithPLCMeasureWithAlarm(IProcedureContext context)
+        {
+            try
+            {
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var DriverName = context.CurrentProc.Param("DriverName");
+                var program = int.Parse(context.CurrentProc.Param("Program"));
+                var waittime = int.Parse(context.CurrentProc.Param("WaitSeconds"));
+
+                if (driver == null)
+                {
+
+                    context.Message = $"TcpClientDriver {DriverName}：未配置，未找到！！！";
+                    ErrHandle.SendWarnMsg(context.Message, context.BasicConfig.Station);
+
+                    return new ProcessResult(context.CurrentProcIndex);
+                }
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+                        //清除历史数据
+                        driver.TcpClientCleMsg();
+                        var failtimes = 0;
+                        bool isOK = false;
+
+                        //Step1:设置切换线激光程序
+                        var rangeCmd = new RangeCmd();
+                        rangeCmd.cmd = "TS" + program;
+                        if (!driver.Connected)
+                        {
+                            driver.Connect();
+                        }
+
+                        ret = driver.TcpClienSendMsg(new ParamValue("Msg", JsonConvert.SerializeObject(rangeCmd)));
+                        if (!ret.Success)
+                        {
+
+                            //通知
+                            ErrHandle.SendWarnMsg($"发送视觉检测失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        context.Log.LogInfo($"发送激光检测指令：{JsonConvert.SerializeObject(rangeCmd)}");
+                        do
+                        {
+
+                            var temp = driver.TcpClientGetMsg().Message;
+                            if (!string.IsNullOrEmpty(temp))
+                            {
+                                // 第一步：直接解析接收到的字符串
+                                string jsonString = temp; // 这里可能已经是正确的 JSON 字符串
+
+                                // 第二步：解析为字符串数组
+                                List<string> stringArray = JsonConvert.DeserializeObject<List<string>>(jsonString);
+
+                                // 第三步：解析每个内部 JSON 字符串
+                                List<Result> results = new List<Result>();
+
+                                foreach (string innerJson in stringArray)
+                                {
+                                    Result result = JsonConvert.DeserializeObject<Result>(innerJson);
+                                    if (result != null)
+                                    {
+                                        isOK = result.isOK;
+                                    }
+
+                                }
+                                break;
+                            }
+                            UtilsTools.Delay(200);
+
+                            if (failtimes > 0 && failtimes % 100 == 0)
+                            {
+
+                                MessageBox.Show("发送激光指令未响应");
+
+                                //客户端重连
+                                driver?.Disconnect();
+                                driver?.Connect();
+                                UtilsTools.Delay(500);
+                                driver.TcpClienSendMsg(new ParamValue("Msg", JsonConvert.SerializeObject(rangeCmd)));
+
+                            }
+                            failtimes++;
+                        }
+                        while (failtimes / 100 <= 2);
+
+                        //Step2:等待激光测量完毕
+                        UtilsTools.Delay(waittime * 100);
+
+
+                        if (!isOK)
+                        {
+
+                            AlarmFrom alarm = new AlarmFrom(
+                                        AlarmType.PointLaser_Measurement_Judge,
+                                        context.StationInfo.Station,
+                                        $"3D激光检测NG，请人工介入判定，如不合格或者无法调整请打不良!");
+                            alarm.ShowDialog();
+
+                            MessageBoxButtons messButton = MessageBoxButtons.YesNo;
+                            var result = MessageBox.Show($"人工判定是否符合范围\n\r" +
+                                $"是 -------> 确认无误，系统正常进行下一步\n\r" +
+                                $"否 -------> 系统判定NG", "提示", messButton);
+                            if (result == DialogResult.Yes)
+                            {
+
+                                context.Result = ProcessStatus.Pass;
+                                plc.WriteDevice(
+                                    context.CurrentProc.Param("ReAddr"),
+                                    new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                );
+                            }
+                            else
+                            {
+
+                                context.Result = ProcessStatus.NG;
+                                plc.WriteDevice(
+                                   context.CurrentProc.Param("ReAddr"),
+                                   new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                               );
+
+                            }
+                         
+                                            
+                        }
+                        else
+                        {
+                            plc.WriteDevice(
+                                      context.CurrentProc.Param("ReAddr"),
+                                      new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                  );
+                        }
+                    }
+
+                }
+                else
+                {
+                    var from = new CountdownFrom(5, $"读取PLC检测点位未正确响应,重新尝试中...");
+                    from.ShowDialog();
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                ErrHandle.ReportWarn(ex);
+                UtilsTools.Delay(10000);
+
+                return new ProcessResult(errorProcessIndex);
             }
         }
 
@@ -1321,7 +1496,63 @@ namespace EvtApp.Controller.Handles {
                         if (resultAgain != DialogResult.OK)
                         {
                             ret = plc.WriteDevice(new ParamValue("DeviceName", ngAddrStr), new ParamValue("MValue", 1));
+                            context.Result = ProcessStatus.NG;
                             context.Log.LogInfo($"写入ng寄存器{ngAddrStr}：1，写入结果{ret.Success}");
+                            for (int i = 0; i < 3; i++)
+                            {
+                                var mes = new MesDriver();
+                                var tools = new UtilsTools();
+                                var snpass = mes.Sn_Pass_Staion(
+                                    new ParamValue("ModelNo", context.StationInfo.Mo),
+                                    new ParamValue("SerialNo", context.StationInfo.ProductSn),
+                                    new ParamValue("StationSN", context.StationInfo.Station),
+                                    new ParamValue("ResultStr", "NG"),
+                                    new ParamValue("Ng_Code", "A8"),
+                                    new ParamValue("Ng_Info", "CCD检测NG"),
+                                    new ParamValue("PersonName", context.StationInfo.Worker)
+                                    );
+
+                                if (snpass.Message.Contains("NG"))
+                                {
+
+                                    context.Message = $"Mes SN过站失败：{snpass.Message}";
+                                    context.Log.LogInfo($"Mes SN过站失败：{snpass.Message}" + " SN：" + context.StationInfo.ProductSn);
+
+                                    var from = new CountdownFrom(5, $"{context.Message},点击确认后，会继续尝试过站{i + 1}/3次");
+                                    from.ShowDialog();
+
+                                }
+                                else
+                                {
+
+                                    if (snpass.Message.Contains("OK"))
+                                    {
+
+                                        //插入过站数据到数据库里                              
+                                        var database = tools.GetDatabaseDriver();
+                                        database.RecordProductWorkInfo(
+                                            new ParamValue("ProductSN", context.StationInfo.ProductSn),
+                                            new ParamValue("ProductCode", context.StationInfo.ProductCode),
+                                            new ParamValue("StartTime", context.StationInfo.StartWork.ToString("yyyy-MM-dd HH:mm:ss")),
+                                            new ParamValue("EndTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                                            new ParamValue("WorkTime", (DateTime.Now - context.StationInfo.StartWork).TotalSeconds.ToString()));
+                                        context.Log.LogInfo($"{context.StationInfo.ProductSn} 测试完成进行NG过站。\n\rMES 过站返回：{snpass.Message}");
+
+                                        Task.Run(() => {
+                                            UtilsTools.UpdateWorkInfoShow();
+                                        });
+
+                                        Task.Run(() => {
+
+                                            var from = new CountdownFrom(3, $"[{context.StationInfo.ProductSn}]测试完成进行NG过站：{snpass.Message}");
+                                            from.ShowDialog();
+                                        });
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+
+                                }
+                            }
                         }
                         else
                         {
@@ -1358,6 +1589,436 @@ namespace EvtApp.Controller.Handles {
                 context.CurrentProc.Result = ProcessStatus.Error;
                 context.Exception = ex;
                 context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("LableInfoCheck", "上传标签信息")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "301", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "3011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "3012", Description = "The name of mes driver")]
+        [Param("VisionCmd", DataType.String, "P1T1", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult LableInfoCheck(IProcedureContext context)
+        {
+            try
+            {
+                var mes = new MesDriver();
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var guidemsgs = context.CurrentProc.Param("VisionCmd").Value;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+
+                        //清理
+                        driver.TcpClientCleMsg();
+
+                        //Step2: 发送视觉检测
+                        var Msg = new ParamValue("Msg", guidemsgs);
+                        var res = driver.TcpClienSendMsg(Msg);
+                        if (!ret.Success)
+                        {
+
+                            MessageBox.Show($"标签信息检测发送失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            context.Result = ProcessStatus.NoFound;
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        UtilsTools.Delay(1000);
+
+                        //Step3：处理标签信息检测
+                        var tempmsg = driver.TcpClientGetMsg();
+                        if (tempmsg.Success)
+                        {
+                            var msgs = tempmsg.Message;
+                            // 清洗数据：去掉 [ ] " 
+                            string cleanMsgs = msgs
+                                .Replace("[", "")
+                                .Replace("]", "")
+                                .Replace("\"", "")
+                                .Trim();
+                            //测试
+                            TestAOIDataModle modle = new TestAOIDataModle(
+                                "默认标签",
+                                context.StationInfo.ProductSn,
+                               cleanMsgs.Split(';')
+                                );
+                            var labledata = new ParamValue("data", JsonConvert.SerializeObject(modle));
+                            var result = mes.Test_Upload_Lable2(labledata);
+
+                            context.Log.LogInfo($"上传数据{JsonConvert.SerializeObject(modle)}\n\r" +
+                                $"返回结果{JsonConvert.SerializeObject(result.Message)}");
+
+                            if (!result.Success)
+                            {
+
+                                MessageBox.Show($"上传标签数据异常，{result.Message}");
+
+                                return new ProcessResult(context.CurrentProcIndex);
+                            }
+                            plc.WriteDevice(
+                                      context.CurrentProc.Param("ReAddr"),
+                                      new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                  );
+
+                            driver.TcpClientCleMsg();
+
+                            return new ProcessResult(context.CurrentProcIndex + 1);
+                       
+                        }
+                        else
+                        {
+                            var from = new CountdownFrom(3, $"标签信息检测正确响应,重新尝试中...");
+                            from.ShowDialog();
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                    }
+
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                MessageBox.Show($"{ex.StackTrace};{ex.Message}");
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("VisionCheckAboveOutCode", "检测壳体上面标签场外码")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "301", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "3011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "3012", Description = "The name of mes driver")]
+        [Param("VisionCmd", DataType.String, "P1T1", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult VisionCheckAboveOutCode(IProcedureContext context)
+        {
+            try
+            {
+                var mes = new MesDriver();
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var guidemsgs = context.CurrentProc.Param("VisionCmd").Value;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+
+                        //清理
+                        driver.TcpClientCleMsg();
+
+                        //Step2: 发送视觉检测
+                        var Msg = new ParamValue("Msg", guidemsgs);
+                        var res = driver.TcpClienSendMsg(Msg);
+                        if (!ret.Success)
+                        {
+
+                            MessageBox.Show($"引导视觉命令发送失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            context.Result = ProcessStatus.NoFound;
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        UtilsTools.Delay(1000);
+
+                        //Step3：处理视觉检测并发送偏移量
+                        var tempmsg = driver.TcpClientGetMsg();
+                        if (tempmsg.Success)
+                        {
+
+                            var msgs = JsonConvert.DeserializeObject<List<string>>(tempmsg.Message);
+                            for (int j = 0; j < msgs.Count; j++)
+                            {
+
+                                if (msgs[j].Contains("OK"))
+                                {
+                                   
+                                    var msg = msgs[j].Split(';');
+                                    if (msg.Length ==1)
+                                    {
+                                        plc.WriteDevice(
+                                     context.CurrentProc.Param("ReAddr"),
+                                     new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue"))));
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+                                    var mesOutSn = mes.EVT_GET_REALSE_SN(new ParamValue("SerialNo", context.StationInfo.ProductSn));
+                                    context.Log.LogInfo($"厂内码：{context.StationInfo.ProductSn}；mes：{mesOutSn.Message};壳体标签厂外码码：{ msgs[j]}");
+                                    if (mesOutSn.Success)
+                                    {
+
+                                       
+                                        string mesSn = mesOutSn.Message.Substring(3, mesOutSn.Message.Length - 3);
+                                        string lableOutSn = msg[1];
+                           
+                                        if (!(mesSn == lableOutSn))
+                                        {
+                                            var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
+                                                $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{mesSn};" +
+                                                $"壳体标签厂外码：{lableOutSn}");
+                                            from.ShowDialog();
+
+                                        }
+                                    }
+                                    else
+                                    {
+                                        MessageBox.Show("未能通过MES，根据场内码获取厂外码");
+                                    }
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                    );
+
+                                    return new ProcessResult(context.CurrentProcIndex + 1);
+                                }
+
+                                if (msgs[j].Contains("NG"))
+                                {
+                                    var msg = msgs[j].Split(';');
+                                    if (msg.Length == 1)
+                                    {
+                                        plc.WriteDevice(
+                                           context.CurrentProc.Param("ReAddr"),
+                                           new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                       );
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+                                    //MessageBox.Show("检测壳体上面标签场厂码失败，三码检验功能未能正常启用！");
+                                    var from = new CountdownFrom(3, $"检测壳体上面标签场厂码失败，重新尝试中...");
+                                    from.ShowDialog();
+                                    context.StationInfo.OutSideProductSn = "";
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                    );
+
+                                }
+
+                            }
+
+                            //清理
+                            driver.TcpClientCleMsg();
+                        }
+                        else
+                        {
+                            var from = new CountdownFrom(3, $"视觉引导未正确响应,重新尝试中...");
+                            from.ShowDialog();
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                    }
+
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                MessageBox.Show($"{ex.StackTrace};{ex.Message}");
+                ErrHandle.ReportWarn(ex);
+
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+
+        [ProcessHandler("VisionCheckShellCode", "检测侧边壳体码")]
+        [Param("DriverName", DataType.String, "plc", Description = "The name of mes driver")]
+        [Param("TcpClient", DataType.String, "TcpClient", Description = "The name of mes driver")]
+        [Param("Addr", DataType.String, "R0", Description = "The name of mes driver")]
+        [Param("Value", DataType.String, "301", Description = "The name of mes driver")]
+        [Param("ReAddr", DataType.String, "R1", Description = "The name of mes driver")]
+        [Param("OKValue", DataType.String, "3011", Description = "The name of mes driver")]
+        [Param("NGValue", DataType.String, "3012", Description = "The name of mes driver")]
+        [Param("VisionCmd", DataType.String, "P1T1", Description = "The name of mes driver")]
+        [Param("FailProcess", DataType.String, "WriteResponse", Description = "next process if fail")]
+        [Param("ErrorProcess", DataType.String, "Finalize", Description = "nest step if process error")]
+        public IProcessResult VisionCheckShellCode(IProcedureContext context)
+        {
+            try
+            {
+                var mes = new MesDriver();
+                //Step1:读取任务号
+                var addrstr = context.CurrentProc.Param("Addr").Value;
+                var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
+                var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
+                var guidemsgs = context.CurrentProc.Param("VisionCmd").Value;
+
+                var ret = plc.ReadDevice(new ParamValue("DeviceName", addrstr));
+                if (ret.Success)
+                {
+
+                    if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
+                    {
+
+                        //清理
+                        driver.TcpClientCleMsg();
+
+                        //Step2: 发送视觉检测
+                        var Msg = new ParamValue("Msg", guidemsgs);
+                        var res = driver.TcpClienSendMsg(Msg);
+                        if (!ret.Success)
+                        {
+
+                            MessageBox.Show($"引导视觉命令发送失败：{ret.Message},请检查处理", context.BasicConfig.Station);
+                            context.Result = ProcessStatus.NoFound;
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                        UtilsTools.Delay(1000);
+
+                        //Step3：获取壳体码
+                        var tempmsg = driver.TcpClientGetMsg();
+                        if (tempmsg.Success)
+                        {
+
+                            var msgs = JsonConvert.DeserializeObject<List<string>>(tempmsg.Message);
+                            for (int j = 0; j < msgs.Count; j++)
+                            {
+
+                                if (msgs[j].Contains("OK"))
+                                {
+                                    var msgArray = msgs[j].Split(';');
+                                    var msg = msgs[j].Split(';');
+                                    if (msg.Length == 1)
+                                    {
+                                        plc.WriteDevice(
+                                     context.CurrentProc.Param("ReAddr"),
+                                     new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue"))));
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+                                    //根据壳体KeySN获取产品SN
+                                    var bindProductSN = mes.GetProductSnByKeySn(new ParamValue("KeySN", msgArray[1]));  
+                                    if (bindProductSN.Success)
+                                    {
+                                        var mesOutSn = mes.EVT_GET_REALSE_SN(new ParamValue("SerialNo", context.StationInfo.ProductSn));
+                                        if (mesOutSn.Success)
+                                        {
+
+                                            context.Log.LogInfo($"厂内码：{context.StationInfo.ProductSn}；mes绑定的厂外码：{mesOutSn.Message};壳体绑定的产品码：{bindProductSN.Message}");
+                                            string mesSn = mesOutSn.Message.Substring(3, mesOutSn.Message.Length - 3);
+                                            string bindSn = bindProductSN.Message;
+                                            if (!(context.StationInfo.ProductSn == bindSn))
+                                            {
+                                                var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
+                                                    $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{mesSn};" +
+                                                    $"壳体绑定的产品码：{bindSn}");
+                                                from.ShowDialog();
+
+                                            }
+                                        }
+                                        else
+                                        {
+                                            MessageBox.Show("未能通过MES，根据场内码获取厂外码");
+                                        }
+                                    }
+                                    else
+                                    {
+                                        MessageBox.Show(bindProductSN.Message);
+                                    }
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                    );
+
+                                    return new ProcessResult(context.CurrentProcIndex + 1);
+                                }
+
+                                if (msgs[j].Contains("NG"))
+                                {
+                                    var msg = msgs[j].Split(';');
+                                    if (msg.Length == 1)
+                                    {
+                                        plc.WriteDevice(
+                                           context.CurrentProc.Param("ReAddr"),
+                                           new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                       );
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+                                    //MessageBox.Show("检测侧边壳体码失败，三码检验功能未能正常启用！");
+                                    var from = new CountdownFrom(3, $"检测侧边壳体码失败，重新尝试中...");
+                                    from.ShowDialog();
+                                    plc.WriteDevice(
+                                        context.CurrentProc.Param("ReAddr"),
+                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("NGValue")))
+                                    );
+
+                                }
+
+                            }
+
+                            //清理
+                            driver.TcpClientCleMsg();
+                        }
+                        else
+                        {
+                            var from = new CountdownFrom(3, $"视觉引导未正确响应,重新尝试中...");
+                            from.ShowDialog();
+
+                            return new ProcessResult(context.CurrentProcIndex);
+                        }
+
+                    }
+
+                }
+
+                return new ProcessResult(context.CurrentProcIndex + 1);
+            }
+            catch (Exception ex)
+            {
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                MessageBox.Show($"{ex.StackTrace};{ex.Message}");
                 ErrHandle.ReportWarn(ex);
 
                 return new ProcessResult(errorProcessIndex);

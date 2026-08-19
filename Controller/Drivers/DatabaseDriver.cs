@@ -1321,34 +1321,85 @@ namespace EvtApp.Controller.Drivers {
         #endregion
 
         #region MeasureData
-        [DriverHandler("RecordMeasureData")]
-        [Param("ProductSn", DataType.String, "xxx")]
-        [Param("MeasureName", DataType.String, "xxx")]
-        [Param("Num", DataType.String, "xx")]
-        [Param("Max", DataType.String, "1")]
-        [Param("Min", DataType.String, "1")]
-        [Param("Data", DataType.String, "1")]
-        public DriverHandlerResult RecordMeasureData(ParamValue ProductSn, ParamValue Type, 
-            ParamValue Num, ParamValue Max, ParamValue Min, ParamValue Data) {
+        public DriverHandlerResult RecordMeasureData(ParamValue ProductSn, ParamValue Type,
+               ParamValue Num, ParamValue Max, ParamValue Min, ParamValue Data)
+        {
 
-            try {
+            try
+            {
                 var stationInfo = new StationInfoModle();
                 tableName = "RecordMeasureData";
-                var sql = $"CREATE TABLE RecordMeasureData (ProductSn varchar(1024),Type varchar(1024),Num varchar(1024),Max varchar(512),Min varchar(512),Data varchar(512));";
-                if (!CheckTable(db_Main, sql)) {
-                    return new DriverHandlerResult(false, $"Check RecordMeasureData Failed");
+
+                // 1. 检查表是否存在
+                var checkTableSql = "SELECT name FROM sqlite_master WHERE type='table' AND name='RecordMeasureData'";
+                SQLiteCommand checkCmd = new SQLiteCommand(checkTableSql, db_Main);
+                var tableExists = checkCmd.ExecuteScalar() != null;
+
+                if (!tableExists)
+                {
+                    // 创建新表，UploadTime字段默认值为当前时间
+                    string createTableSql = @"CREATE TABLE RecordMeasureData (
+                                ProductSn varchar(1024),
+                                Type varchar(1024),
+                                Num varchar(1024),
+                                Max varchar(512),
+                                Min varchar(512),
+                                Data varchar(512),
+                                UploadTime datetime default (datetime('now', 'localtime'))
+                            );";
+                    if (!CheckTable(db_Main, createTableSql))
+                    {
+                        return new DriverHandlerResult(false, $"Check RecordMeasureData Failed");
+                    }
+                }
+                else
+                {
+                    // 检查并添加 UploadTime 字段（如果不存在）
+                    var checkColumnSql = "PRAGMA table_info(RecordMeasureData)";
+                    SQLiteCommand columnCmd = new SQLiteCommand(checkColumnSql, db_Main);
+                    SQLiteDataReader reader = columnCmd.ExecuteReader();
+                    bool hasUploadTime = false;
+                    while (reader.Read())
+                    {
+                        if (reader["name"].ToString() == "UploadTime")
+                        {
+                            hasUploadTime = true;
+                            break;
+                        }
+                    }
+                    reader.Close();
+
+                    if (!hasUploadTime)
+                    {
+                        string alterSql = "ALTER TABLE RecordMeasureData ADD COLUMN UploadTime datetime default (datetime('now', 'localtime'))";
+                        SQLiteCommand alterCmd = new SQLiteCommand(alterSql, db_Main);
+                        alterCmd.ExecuteNonQuery();
+                    }
                 }
 
-                sql = $"INSERT INTO RecordMeasureData(ProductSn,Type,Num,Max,Min,Data)VALUES('{ProductSn}','{Type}','{Num}','{Max}','{Min}','{Data}') ";
-                SQLiteCommand command = new SQLiteCommand(sql, db_Main);
-                SQLiteDataReader reader = command.ExecuteReader();
+                // 2. 插入数据（UploadTime会自动填充当前时间）
+                string insertSql = @"INSERT INTO RecordMeasureData(ProductSn,Type,Num,Max,Min,Data) 
+                        VALUES(@ProductSn,@Type,@Num,@Max,@Min,@Data)";
+
+                SQLiteCommand command = new SQLiteCommand(insertSql, db_Main);
+                command.Parameters.AddWithValue("@ProductSn", ProductSn.ToString());
+                command.Parameters.AddWithValue("@Type", Type.ToString());
+                command.Parameters.AddWithValue("@Num", Num.ToString());
+                command.Parameters.AddWithValue("@Max", Max.ToString());
+                command.Parameters.AddWithValue("@Min", Min.ToString());
+                command.Parameters.AddWithValue("@Data", Data.ToString());
+
+                command.ExecuteNonQuery();
                 stationInfo.BackUpConfig = true;
 
                 return new DriverHandlerResult(true, "");
-            } catch (Exception ex) {
+            }
+            catch (Exception ex)
+            {
                 return new DriverHandlerResult(false, $"{ex}");
             }
         }
+
         #endregion
 
         #region TaskRecord

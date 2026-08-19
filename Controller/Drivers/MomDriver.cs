@@ -11,10 +11,10 @@ using System.Windows.Forms;
 namespace EvtApp.Controller.Drivers
 {
     [Bean(Type = typeof(IDeviceDriver), Name = "MomDriver", LifeTime = LifeTime.Transient)]
-    [Param("UrlBase", DataType.String, "http://172.19.162.51:8180/", Description = "Mom connection resource")]
+    [Param("UrlBase", DataType.String, "http://172.19.162.100/", Description = "Mom connection resource")]
     public class MomDriver : DeviceDriver
     {
-        public string UrlBase = "http://172.19.162.51:8180/";
+        public string UrlBase = "http://172.19.162.100/";
         public bool connect = false;
 
         public MomDriver()
@@ -85,11 +85,11 @@ namespace EvtApp.Controller.Drivers
                 Log.LogInfo("[WebApi]方法（LoginVerification）请求数据：" + jsonData);
 
                 // 调用时传入 client_id 和 client_secret
-                string clientId = "7529425e37ac43eaa369437ce43d285d";
-                string clientSecret = "aDc1fC7c90A3EDEEfA3fdDFD20af236f";
+                string clientId = "b537e09ab02b4f5a83f053f8322bfdeb";
+                string clientSecret = "F4c306Cd2a7A8C4114e1Ccc86fF7EcaC";
 
                 var res = UtilsTools.PostOAuthToken(
-                    UrlBase + "/admin/oauth/token",
+                    UrlBase + "admin/oauth/token",
                     clientId,
                     clientSecret,
                     UserName.Val<string>(),
@@ -853,7 +853,8 @@ namespace EvtApp.Controller.Drivers
             {
                 // 1. 验证查询条件：proSn和outSn不能都为空
                 string proSn = ProSn.Val<string>();
-                string outSn = OutSn.Val<string>();
+                //string outSn = OutSn.Val<string>();
+                string outSn = null;
                 if (string.IsNullOrEmpty(proSn) && string.IsNullOrEmpty(outSn))
                 {
                     ret = "产品SN和出厂条码不能都为空，至少提供一个查询条件";
@@ -919,7 +920,7 @@ namespace EvtApp.Controller.Drivers
 
                 // 2. 调用接口
                 var res = UtilsTools.PostApiTokenTLS_12(
-                      UrlBase + "http://172.19.162.51:8180/n2base-osb/http/interface/dev/device/link/GetEsopFileInfo",
+                      UrlBase + "n2base-osb/http/interface/dev/device/link/GetEsopFileInfo",
                     jsonData);
 
                 ret = JsonConvert.SerializeObject(res);
@@ -935,6 +936,107 @@ namespace EvtApp.Controller.Drivers
             }
         }
 
+        [DriverHandler("SyncAndonAlarmInfo", "设备上传报警信息")]
+        [Param("ASTATE", DataType.String, "", Description = "0待确认 1待解锁 2已解锁(必填)")]
+        [Param("WORKCENTER", DataType.String, "J2-ASS08-07", Description = "工作中心名称(必填)")]
+        [Param("FAULTCODE", DataType.String, "A8", Description = "故障代码(必填)")]
+        [Param("FAULTDESCRIPTION", DataType.String, "测试信息", Description = "故障描述(必填)")]
+        [Param("REMARK", DataType.String, "测试信息", Description = "备注，也是要发送到群里的信息(必填)")]
+        [Param("CREATETIME", DataType.String, "", Description = "创建时间(必填，格式：yyyy-MM-dd HH:mm:ss)")]
+        [Param("HANDLEUSER_USERID", DataType.String, "admin1", Description = "处理人USERID(必填)")]
+        [Param("HANDLEUSER_USERNAME", DataType.String, "admin1", Description = "处理人USERNAME(必填)")]
+        [Param("PRODUCTSN", DataType.String, "V1.0-EVT-060000000100500613202607190804", Description = "产品SN(必填)")]
+        [Param("HANDLETIME", DataType.String, "", Description = "解锁时间(必填，格式：yyyy-MM-dd HH:mm:ss)")]
+        [Param("IMGS", DataType.String, "", Description = "解锁时上传的图片(必填)")]
+        [Param("ISPRODUCTOK", DataType.String, "2", Description = "是否产品OK 1OK 2NG -1未选择(必填)")]
+        public IDriverHandlerResult SyncAndonAlarmInfo(
+                ParamValue ASTATE,
+                ParamValue WORKCENTER,
+                ParamValue FAULTCODE,
+                ParamValue FAULTDESCRIPTION,
+                ParamValue REMARK,
+                ParamValue CREATETIME,
+                ParamValue HANDLEUSER_USERID,
+                ParamValue HANDLEUSER_USERNAME,
+                ParamValue PRODUCTSN,
+                ParamValue HANDLETIME,
+                ParamValue IMGS,
+                ParamValue ISPRODUCTOK)
+        {
+            string ret = "调用接口失败>>设备上传报警信息。";
+            try
+            {
+                // 1. 构建请求数据（按接口文档字段映射）
+                var requestData = new
+                {
+                    ASTATE = ASTATE.Val<string>(),
+                    WORKCENTER = WORKCENTER.Val<string>(),
+                    FAULTCODE = FAULTCODE.Val<string>(),
+                    FAULTDESCRIPTION = FAULTDESCRIPTION.Val<string>(),
+                    REMARK = REMARK.Val<string>(),
+                    CREATETIME = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    HANDLEUSER_USERID = HANDLEUSER_USERID.Val<string>(),
+                    HANDLEUSER_USERNAME = HANDLEUSER_USERNAME.Val<string>(),
+                    PRODUCTSN = PRODUCTSN.Val<string>(),
+                    HANDLETIME = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    IMGS = IMGS.Val<string>(),
+                    ISPRODUCTOK = ISPRODUCTOK.Val<string>()
+                };
+
+                string jsonData = JsonConvert.SerializeObject(requestData);
+                Log.LogInfo("[WebApi]方法（SyncAndonAlarmInfo）请求数据：" + jsonData);
+
+                var res = UtilsTools.PostApiTokenTLS_12(
+                     UrlBase + "n2base-osb/http/interface/device/andon/SyncAndonAlarmInfo",
+                    jsonData);
+
+                ret = JsonConvert.SerializeObject(res);
+                Log.LogInfo("[WebApi]方法（SyncAndonAlarmInfo）结果：" + ret);
+
+                return new DriverHandlerResult(true, res);
+            }
+            catch (Exception ex)
+            {
+                ret += ex.ToString();
+                MessageBox.Show("SyncAndonAlarmInfo：" + ex.ToString());
+                return new DriverHandlerResult(false, ret);
+            }
+        }
+
+        [DriverHandler("QueryAndonAlarmInfo", "设备查询预警状态")]
+        [Param("WORKCENTER", DataType.String, "", Description = "工作中心名称(必填)")]
+        public IDriverHandlerResult QueryAndonAlarmInfo(
+                ParamValue WORKCENTER)
+        {
+            string ret = "调用接口失败>>设备查询预警状态。";
+            try
+            {
+                // 1. 构建请求数据
+                var requestData = new
+                {
+                    WORKCENTER = WORKCENTER.Val<string>()
+                };
+
+                string jsonData = JsonConvert.SerializeObject(requestData);
+                Log.LogInfo("[WebApi]方法（QueryAndonAlarmInfo）请求数据：" + jsonData);
+
+                // 2. 调用接口
+                var res = UtilsTools.PostApiTokenTLS_12(
+                     UrlBase + "n2base-osb/http/interface/device/andon/QueryAndonAlarmInfo",
+                    jsonData);
+
+                ret = JsonConvert.SerializeObject(res);
+                Log.LogInfo("[WebApi]方法（QueryAndonAlarmInfo）结果：" + ret);
+
+                return new DriverHandlerResult(true, res);
+            }
+            catch (Exception ex)
+            {
+                ret += ex.ToString();
+                MessageBox.Show("QueryAndonAlarmInfo：" + ex.ToString());
+                return new DriverHandlerResult(false, ret);
+            }
+        }
 
     }
 }

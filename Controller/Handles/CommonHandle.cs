@@ -1,6 +1,7 @@
 ﻿using EvtApp.Controller.Drivers;
 using EvtApp.Execption;
 using EvtApp.modle.Common;
+using EvtApp.modle.MOMInfoModel;
 using EvtApp.modle.Vision;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
@@ -1020,6 +1021,7 @@ namespace EvtApp.Controller.Handles {
 
                 var evtdriver = new EvtDriver();
                 var mes = new MesDriver();
+                var mom = new MomDriver();
                 var filesToUpload = new List<ImagesModleOutFacSn>();
 
                 // 局部递归函数
@@ -1066,30 +1068,73 @@ namespace EvtApp.Controller.Handles {
                                         continue;
                                     }
                                     int type = ext == ".mp4" || ext == ".avi" || ext == ".mov" ? 1 : (ext == ".txt" ? 2 : 0);
-                                    var realseSnRes =  mes.EVT_GET_REALSE_SN(new ParamValue("sn", sn));
-                                    if (realseSnRes.Success
-                                        && realseSnRes.Message.Contains("OK"))
+                                    if (context.StationInfo.UseNewMes)
                                     {
-                                        string realseSn = realseSnRes.Message.Split(':')[1];
-                                        filesToUpload.Add(new ImagesModleOutFacSn
+                                        var bindInfo = mom.GetProOutBindInfo(
+                                               new ParamValue("DataAuth", "1001"),
+                                               new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                               new ParamValue("OutSn", " ")); // 如果只查产品SN，出厂条码传空
+
+                                        // 解析绑定记录结果
+                                        var bindResponse = JsonConvert.DeserializeObject<MomResponsecs<ProOutBindData>>(bindInfo.Message);
+                                        if (bindResponse == null
+                                            && !bindResponse.IsSuccess)
                                         {
-                                            Path = file,
-                                            ProductSn = sn,
-                                            OutFacSn = realseSn,
-                                            Code = sn.Substring(18,9),
-                                            Station = context.StationInfo.Station,
-                                            Time = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss"),
-                                            Type = type
-                                        });
+                                            context.Message = $"Mes 出厂条码查询失败：{bindResponse.Msg}";
+                                            continue;
+                                        }
+
+                                        if (bindResponse.IsSuccess && bindResponse.Data != null)
+                                        {
+
+                                            var snList = bindResponse.Data.SnList.OrderByDescending(a => a.BingTime).ToList();
+
+                                            if (snList != null && snList.Count > 0)
+                                            {
+                                                // 获取第一个绑定项
+                                                var firstItem = snList[0];
+                                                string realseSn = firstItem.OutSn;
+                                                filesToUpload.Add(new ImagesModleOutFacSn
+                                                {
+                                                    Path = file,
+                                                    ProductSn = sn,
+                                                    OutFacSn = realseSn,
+                                                    Code = sn.Substring(18, 9),
+                                                    Station = context.StationInfo.Station,
+                                                    Time = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss"),
+                                                    Type = type
+                                                });
+                                            }
+                                        }
+                                        else
+                                        {
+                                            var realseSnRes = mes.EVT_GET_REALSE_SN(new ParamValue("sn", sn));
+                                            if (realseSnRes.Success
+                                                && realseSnRes.Message.Contains("OK"))
+                                            {
+                                                string realseSn = realseSnRes.Message.Split(':')[1];
+                                                filesToUpload.Add(new ImagesModleOutFacSn
+                                                {
+                                                    Path = file,
+                                                    ProductSn = sn,
+                                                    OutFacSn = realseSn,
+                                                    Code = sn.Substring(18, 9),
+                                                    Station = context.StationInfo.Station,
+                                                    Time = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss"),
+                                                    Type = type
+                                                });
+                                            }
+                                        }
+
                                     }
                                 }
-                            }
-       
-                        }
 
-                        foreach (var dir in Directory.GetDirectories(currentPath))
-                        {
-                            ScanDirectory(dir);
+                            }
+
+                            foreach (var dir in Directory.GetDirectories(currentPath))
+                            {
+                                ScanDirectory(dir);
+                            }
                         }
                     }
                     catch (Exception ex)
@@ -1130,11 +1175,11 @@ namespace EvtApp.Controller.Handles {
                         {
                             successCount++;
                             //File.Delete(file.Path);
-                            context.Log.LogInfo($"上传成功并删除: {file.Path}");
+                            //context.Log.LogInfo($"上传成功并删除: {file.Path}");
                         }
                         else
                         {
-                            context.Log.LogInfo($"上传失败: {file.Path}, {res.Message}");
+                            //context.Log.LogInfo($"上传失败: {file.Path}, {res.Message}");
                         }
                         Thread.Sleep(1000);
 
@@ -1206,6 +1251,145 @@ namespace EvtApp.Controller.Handles {
                 context.Exception = ex;
                 context.Message = ex.Message;
                 ErrHandle.ReportWarn(ex);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("TEST1", "删除空文件夹")]
+        [Param("RootPath", DataType.String, "", Description = "根目录路径")]
+        [Param("DaysTokeep", DataType.Int32, "7", Description = "保留天数")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+
+        public IProcessResult TEST1(IProcedureContext context)
+        {
+            try
+            {
+
+                context.StationInfo.ProductSn = "222";
+                return new ProcessResult(context.CurrentProcIndex + 1);
+
+            }
+            catch (Exception ex)
+            {
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("TEST2", "删除空文件夹")]
+        [Param("RootPath", DataType.String, "", Description = "根目录路径")]
+        [Param("DaysTokeep", DataType.Int32, "7", Description = "保留天数")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+
+        public IProcessResult TEST2(IProcedureContext context)
+        {
+            try
+            {
+
+                context.StationInfo.ProductSn= "111";
+                return new ProcessResult(context.CurrentProcIndex + 1);
+
+            }
+            catch (Exception ex)
+            {
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("JudgeSpotCheck", "判断是否为点检")]
+        [Param("Station", DataType.String, "JASS04-01A")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult JudgeSpotCheck(IProcedureContext context)
+        {
+
+            try
+            {
+
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                var mes = new MesDriver();
+                var mom = new MomDriver();
+
+                if (context.StationInfo.MesCheckIn)
+                {
+
+                    //判断是否是点检产品
+                    context.StationInfo.SpotCheck = false;
+
+                    string WorkCenter = context.CurrentProc.Param("Station");
+                    if (context.StationInfo.UseDefaultStation)
+                    {
+                        WorkCenter = context.BasicConfig.Station;
+                    }
+
+                    var evtdriver = new EvtDriver();
+                    var evtret = evtdriver.CheckWorkcenterSN(
+                        new ParamValue("Sn", context.StationInfo.WaitWriteSN),
+                        new ParamValue("Station", WorkCenter));
+                    if (evtret.Success)
+                    {
+
+                        context.StationInfo.SpotCheck = true;
+                        MessageBox.Show("点检产品！");
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    if (int.Parse(context.RFID.CheckType) == 1)
+                    {
+
+                        //var from = new CountdownFrom(15, $"点检载板，直接放行");
+                        //from.ShowDialog();
+                        //return new ProcessResult(failProcessIndex);
+                        context.StationInfo.SpotCheck = true;
+                        MessageBox.Show("点检产品！");
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+
+                }
+                else
+                {
+
+                    //提示MES被屏蔽确认
+                    context.CurrentProc.Result = ProcessStatus.Error;
+                    context.Message = $"MES校验被屏蔽确认,请确认";
+                    //MessageBox.Show(context.Message);
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+             
+
+            }
+            catch (Exception ex)
+            {
+
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                UtilsTools.Delay(10000);
+                MessageBox.Show(ex.Message);
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
                 return new ProcessResult(errorProcessIndex);
             }
         }

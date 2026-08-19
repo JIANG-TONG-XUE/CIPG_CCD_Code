@@ -684,53 +684,6 @@ namespace EvtApp.Controller.Handles {
                             foreach (var str in msgs)
                             {
 
-                                //context.Log.LogInfo($"接收到视觉检测结果：{str}");
-                                //var strs = str.Split(',');
-                                //if (strs.Length > 2)
-                                //{
-                                //    context.StationInfo.OutSideProductSn = strs[2];
-                                //}
-
-                                var CheckFilePath = Path.Combine(@"E:\Image", "Temp", $"{context.StationInfo.ProductCode}A.jpg");
-                                if (File.Exists(CheckFilePath))
-                                {
-
-                                    VisionCheckShowModel visionCheckShow = new VisionCheckShowModel(context.StationInfo.ProductSn, CheckFilePath);
-                                    VisionCheckShowModel.VisionInfos.Add(visionCheckShow);
-                          
-                                    string date = DateTime.Now.ToString("yyyyMMdd");
-                                    string FloderPath = Path.Combine(@"E:\Image", date, context.StationInfo.ProductSn);
-                                    if (Directory.Exists(FloderPath) == false)
-                                    {
-                                        Directory.CreateDirectory(FloderPath);
-                                    }
-
-                                    string FilePath = Path.Combine(FloderPath,
-                                        $"{context.StationInfo.ProductCode}A.jpg");
-                                    if (File.Exists(FilePath))
-                                    {
-                                        File.Delete(FilePath);
-                                    }
-
-                                    File.Copy(
-                                        CheckFilePath,
-                                        FilePath,
-                                        true
-                                        );
-
-                                    var database = tools.GetDatabaseDriver();
-                                    var imagedata = new ImagesModle();
-                                    imagedata.ProductSn = context.StationInfo.ProductSn;
-                                    imagedata.Path = FilePath;
-                                    imagedata.Code = context.StationInfo.ProductCode;
-                                    imagedata.Station = context.BasicConfig.Station;
-                                    imagedata.Time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                                    imagedata.Type = 2;
-
-                                    database.InsertImagePath(new ParamValue("PathMsg", JsonConvert.SerializeObject(imagedata)));
-
-                                }
-
                                 var _Path = Path.Combine(@"E:\Image", "Temp1layout", $"{context.CurrentProc.Param("Msg")}.jpg"); ;
                                 if (MainCore.MainPicture != null && File.Exists(_Path))
                                 {

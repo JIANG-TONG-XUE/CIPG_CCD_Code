@@ -7,7 +7,15 @@ using System.Threading.Tasks;
 
 namespace EvtApp.modle.MOMInfoModel
 {
-   public class ProOutBindItem
+    /// <summary>
+    /// 产品出站绑定响应数据
+    /// </summary>
+    public class ProOutBindData
+    {
+        [JsonProperty("snList")]
+        public List<ProOutBindItem> SnList { get; set; }
+    }
+    public class ProOutBindItem
     {
         /// <summary>
         /// 产品SN

@@ -311,7 +311,7 @@ namespace EvtApp.Controller.Drivers
                     // 发送数据
                     stream.Write(request, 0, request.Length);
                     stream.Flush();
-                    Log.LogInfo($"发送: {BitConverter.ToString(request)}");
+                    //Log.LogInfo($"发送: {BitConverter.ToString(request)}");
 
                     // 接收数据 - 先读取MBAP头 (7字节)
                     byte[] header = new byte[7];
@@ -342,7 +342,7 @@ namespace EvtApp.Controller.Drivers
                     // 【关键修正】长度包含了单元ID(1字节)，实际PDU长度 = dataLength - 1
                     int pduLength = dataLength > 0 ? dataLength - 1 : 0;
 
-                    Log.LogInfo($"MBAP头: 事务ID={(header[0] << 8) | header[1]}, 数据长度={dataLength}, PDU长度={pduLength}");
+                    //Log.LogInfo($"MBAP头: 事务ID={(header[0] << 8) | header[1]}, 数据长度={dataLength}, PDU长度={pduLength}");
 
                     // 读取PDU数据
                     byte[] pduData = new byte[pduLength];
@@ -370,7 +370,7 @@ namespace EvtApp.Controller.Drivers
                     Array.Copy(header, 0, response, 0, 7);
                     Array.Copy(pduData, 0, response, 7, pduLength);
 
-                    Log.LogInfo($"接收: {BitConverter.ToString(response)}");
+                    //Log.LogInfo($"接收: {BitConverter.ToString(response)}");
 
                     // 检查异常响应
                     if (pduLength >= 2)
