@@ -1318,6 +1318,64 @@ namespace EvtApp.Controller.Drivers {
             }
         }
 
+        [DriverHandler("GetSpotCheck")]
+        [Param("ProductName", DataType.String, "xxx")]
+        [Param("CheckName", DataType.String, "xx")]
+        [Param("Days", DataType.Int32, 10)]  // 新增：查询天数
+        public DriverHandlerResult GetSpotCheck(ParamValue ProductName, ParamValue CheckName, ParamValue Days)
+        {
+
+            try
+            {
+
+                List<SpotCheckModle> spotchecks = new List<SpotCheckModle>();
+                DataTable datatable = new DataTable();
+
+                tableName = "SpotCheckRecord";
+                var sql = $"CREATE TABLE SpotCheckRecord (ProductName varchar(1024),CheckName varchar(1024),CheckResult varchar(1024),CheckTime varchar(1024));";
+                if (!CheckTable(db_Main, sql))
+                {
+                    return new DriverHandlerResult(false, $"Check SpotCheckRecord Failed");
+                }
+
+                // 使用传入的天数参数
+                int days = Days.Val<int>();
+                if (days <= 0) days = 10; // 默认10天
+
+                sql = $"SELECT * FROM SpotCheckRecord WHERE ProductName = '{ProductName}' AND CheckName = '{CheckName}' " +
+                      $"AND datetime(CheckTime) >= datetime('now', '-{days} days') " +
+                      $"ORDER BY CheckTime DESC";
+
+                SQLiteCommand command = new SQLiteCommand(sql, db_Main);
+                SQLiteDataReader reader = command.ExecuteReader();
+                datatable.Load(reader);
+                reader.Close();
+
+                if (datatable.Rows.Count > 0)
+                {
+
+                    for (int i = 0; i < datatable.Rows.Count; i++)
+                    {
+
+                        spotchecks.Add(new SpotCheckModle(
+                            datatable.Rows[i]["ProductName"].ToString(),
+                            datatable.Rows[i]["CheckName"].ToString(),
+                            datatable.Rows[i]["CheckResult"].ToString(),
+                            Convert.ToDateTime(datatable.Rows[i]["CheckTime"].ToString())));
+                    }
+
+                    return new DriverHandlerResult(true, $"{JsonConvert.SerializeObject(spotchecks)}", JsonConvert.SerializeObject(spotchecks));
+                }
+
+                return new DriverHandlerResult(false, "Not Found");
+
+            }
+            catch (Exception ex)
+            {
+                return new DriverHandlerResult(false, $"{ex}");
+            }
+        }
+
         #endregion
 
         #region MeasureData

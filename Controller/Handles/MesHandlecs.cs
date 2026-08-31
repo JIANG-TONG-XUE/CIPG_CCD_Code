@@ -152,12 +152,12 @@ namespace EvtApp.Controller.Handles {
 
                         if (!checkResult.IsSuccess)
                         {
+                            context.Result = ProcessStatus.Fail;
+                            context.Message = $"MOM工站校验NG\n\r{checkResult.Msg}";
 
-                            context.CurrentProc.Result = ProcessStatus.Fail;
-                            context.Message = $"Mes 工站校验{checkResult.Msg}";
-
-                            var from = new CountdownFrom(15, $"Mes校验不做,匹配失败流程{context.Message}");
+                            var from = new CountdownFrom(5, $"{context.Message}");
                             from.ShowDialog();
+                            MessageBox.Show(context.Message);
 
                             return new ProcessResult(failProcessIndex);
                         }
@@ -178,8 +178,9 @@ namespace EvtApp.Controller.Handles {
                         context.Result = ProcessStatus.Fail;
                         context.Message = $"Mes 工站校验NG：{StaionCheck.Message}";
 
-                        var from = new CountdownFrom(15, $"{context.Message}");
+                        var from = new CountdownFrom(5, $"{context.Message}");
                         from.ShowDialog();
+                        MessageBox.Show(context.Message);
 
                         return new ProcessResult(failProcessIndex);
                     }
@@ -221,6 +222,150 @@ namespace EvtApp.Controller.Handles {
             }
         }
 
+        [ProcessHandler("MesCheckStationBeforeWriteSN", "在写SN前进行工站校验")]
+        [Param("Station", DataType.String, "JASS04-01A")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult MesCheckStationBeforeWriteSN(IProcedureContext context)
+        {
+
+            try
+            {
+
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                var mes = new MesDriver();
+                var mom = new MomDriver();
+
+                if (context.StationInfo.MesCheckIn)
+                {
+
+                    //判断是否是点检产品
+                    context.StationInfo.SpotCheck = false;
+
+                    string WorkCenter = context.CurrentProc.Param("Station");
+                    if (context.StationInfo.UseDefaultStation)
+                    {
+                        WorkCenter = context.BasicConfig.Station;
+                    }
+
+                    var evtdriver = new EvtDriver();
+                    var evtret = evtdriver.CheckWorkcenterSN(
+                        new ParamValue("Sn", context.StationInfo.WaitWriteSN),
+                        new ParamValue("Station", WorkCenter));
+                    if (evtret.Success)
+                    {
+
+                        context.StationInfo.SpotCheck = true;
+                        MessageBox.Show("点检产品！");
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    if (int.Parse(context.RFID.CheckType) == 1)
+                    {
+
+                        //var from = new CountdownFrom(15, $"点检载板，直接放行");
+                        //from.ShowDialog();
+                        //return new ProcessResult(failProcessIndex);
+                        context.StationInfo.SpotCheck = true;
+                        MessageBox.Show("点检产品！");
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+
+                    #region MOM
+                    if (context.StationInfo.UseNewMes)
+                    {
+
+                        var staionCheck = mom.CheckTechRoute(
+                        new ParamValue("DeviceSn", " "),
+                        new ParamValue("WorkSn", WorkCenter),
+                        new ParamValue("ProgramName", " "),
+                        new ParamValue("OpTime", " "),
+                        new ParamValue("OpUser", context.StationInfo.Worker),
+                        new ParamValue("DataAuth", "1001"),
+                        new ParamValue("SerialNo", context.StationInfo.WaitWriteSN));
+
+                        var checkResult = JsonConvert.DeserializeObject<MomResponsecs<object>>(staionCheck.Message);
+
+                        if (!checkResult.IsSuccess)
+                        {
+                            //context.Result = ProcessStatus.Fail;
+                            context.Message = $"MOM工站校验NG\n\r{checkResult.Msg}";
+
+                            var from = new CountdownFrom(5, $"{context.Message}");
+                            from.ShowDialog();
+                            MessageBox.Show(context.Message);
+
+                            return new ProcessResult(failProcessIndex);
+                        }
+                        else if (checkResult.IsSuccess)
+                        {
+
+                            return new ProcessResult(context.CurrentProcIndex + 1);
+                        }
+                    }
+
+                    #endregion
+
+                    var StaionCheck = mes.IS_WORKSTATION_ROUTE(
+                        new ParamValue("SerialNo", context.StationInfo.WaitWriteSN),
+                        new ParamValue("StationSN", WorkCenter));
+                    if (StaionCheck.Message.Contains("NG"))
+                    {
+
+                        //context.Result = ProcessStatus.Fail;
+                        context.Message = $"Mes 工站校验NG：{StaionCheck.Message}";
+
+                        var from = new CountdownFrom(5, $"{context.Message}");
+                        from.ShowDialog();
+                        MessageBox.Show(context.Message);
+
+                        return new ProcessResult(failProcessIndex);
+                    }
+                    else if (StaionCheck.Message.Contains("OK"))
+                    {
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                    else
+                    {
+
+                        ErrHandle.SendWarnMsg($"MES校验工站返回值异常{StaionCheck.Message}：请联系MES处理。系统将于30s后自动重新校验", context.CurrentProc.Param("Station"));
+                        MessageBox.Show($"MES校验工站返回值异常{StaionCheck.Message}：请联系MES处理。重新校验", context.CurrentProc.Param("Station"));
+                    }
+
+                }
+                else
+                {
+
+                    //提示MES被屏蔽确认
+                    context.CurrentProc.Result = ProcessStatus.Error;
+                    context.Message = $"MES校验被屏蔽确认,请确认";
+                    MessageBox.Show(context.Message);
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+                return new ProcessResult(context.CurrentProcIndex);
+
+            }
+            catch (Exception ex)
+            {
+
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                UtilsTools.Delay(10000);
+                MessageBox.Show(ex.Message);
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
         [ProcessHandler("MesCheckSN", "校验SN")]
         [Param("Station", DataType.String, "JASS04-01A")]
         [Param("FailProcess", DataType.String, "WriteResponse")]

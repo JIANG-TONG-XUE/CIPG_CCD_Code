@@ -1040,7 +1040,7 @@ namespace EvtApp.Controller.Handles {
                                 string sn = null;
 
                                 // 情况1：从文件名中提取SN（格式：V1.0-EVT-xxx_时间戳）
-                                var match = Regex.Match(fileName, @"(V1\.0-EVT-\d+)(?=_)");
+                                var match = Regex.Match(fileName, @"(V\d+\.\d+-EVT-\d+)(?=_)");
                                 if (match.Success)
                                 {
                                     sn = match.Groups[1].Value;
@@ -1051,7 +1051,7 @@ namespace EvtApp.Controller.Handles {
                                     var dirs = file.Split(Path.DirectorySeparatorChar);
                                     foreach (var dir in dirs)
                                     {
-                                        match = Regex.Match(dir, @"(V1\.0-EVT-\d+)");
+                                        match = Regex.Match(dir, @"(V\d+\.\d+-EVT-\d+)(?=_)");
                                         if (match.Success)
                                         {
                                             sn = match.Groups[1].Value;
@@ -1063,7 +1063,7 @@ namespace EvtApp.Controller.Handles {
                                 if (!string.IsNullOrEmpty(sn))
                                 {
                                     DateTime time = File.GetLastWriteTime(file);
-                                    if ((DateTime.Now - time) < new TimeSpan(12, 0, 0))
+                                    if ((DateTime.Now - time) < new TimeSpan(2, 0, 0))
                                     {
                                         continue;
                                     }

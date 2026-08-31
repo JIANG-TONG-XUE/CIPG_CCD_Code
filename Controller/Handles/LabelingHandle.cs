@@ -64,7 +64,13 @@ namespace EvtApp.Controller.Handles {
 
                     failProcessIndex = context.CurrentProcIndex;
                 }
-               
+
+                if (context.StationInfo.SpotCheck)
+                {
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
                 if (!sendprint) {
 
                     if (context.CurrentProc.Result == ProcessStatus.NoFound)
@@ -99,10 +105,10 @@ namespace EvtApp.Controller.Handles {
                     DialogResult result = MessageBox.Show($"请检查标签是否打印完成", "提示", messButton);
                     if (result == DialogResult.Yes) {
 
-                        //客户端重连
-                        driver?.Disconnect();
-                        driver?.Connect();
-                        MessageBox.Show($"Socket:本台做完后请重启富特测试平台 && 上位机");
+                        ////客户端重连
+                        //driver?.Disconnect();
+                        //driver?.Connect();
+                        //MessageBox.Show($"Socket:本台做完后请重启富特测试平台 && 上位机");
 
                         failTimes = 0;
                         return new ProcessResult(context.CurrentProcIndex + 1);
@@ -170,7 +176,13 @@ namespace EvtApp.Controller.Handles {
 
                     failProcessIndex = context.CurrentProcIndex;
                 }
-              
+
+                if (context.StationInfo.SpotCheck)
+                {
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
                 //发送打印请求
                 if (!sendprint)
                 {  
@@ -1377,7 +1389,7 @@ namespace EvtApp.Controller.Handles {
 
                     //通知&报警
                     ErrHandle.SendWarnMsg($"接收触发标签检测通知超时：{failTimes} S,请检查标签检测方案是否执行完成", context.BasicConfig.Station);
-                    AlarmFrom from = new AlarmFrom(AlarmType.LablePrintNG, context.BasicConfig.Station,
+                    AlarmFrom from = new AlarmFrom(AlarmType.StayTimeOver, context.BasicConfig.Station,
                         $"接收触发标签检测完成通知超时，请确认是否完成，" +
                         $"如果完成请点击确认,系统继续下一步，并重置连接;" +
                         $"如果未完成，建议联系测试工程部，并重开软件");
@@ -1393,14 +1405,15 @@ namespace EvtApp.Controller.Handles {
                         driver?.Disconnect();
                         driver?.Connect();
                         MessageBox.Show($"Socket:本台做完后请重启富特测试平台 && 上位机");
-
                         failTimes = 0;
-                        return new ProcessResult(context.CurrentProcIndex);
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
                     }
                     else
                     {
                         failTimes = 0;
                         context.CurrentProc.Result = ProcessStatus.NoFound;
+
                         return new ProcessResult(context.CurrentProcIndex);
                     }
 

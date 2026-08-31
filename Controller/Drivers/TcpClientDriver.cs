@@ -80,75 +80,92 @@ namespace EvtApp.Controller.Drivers {
             //Do Nothing
         }
 
-        private void listen() {
-            
-            try {
+        private void listen()
+        {
+            while (true)
+            {  // ← 添加外层循环
+                try
+                {
+                    // 如果连接已断开，等待重连
+                    if (client == null || !client.Connected)
+                    {
+                        Thread.Sleep(1000);
+                        continue;
+                    }
 
-                // 获取网络流
-                NetworkStream stream = client.GetStream();
+                    NetworkStream stream = client.GetStream();
+                    byte[] buffer = new byte[1024];
 
-                // 准备接收数据的缓冲区
-                byte[] buffer = new byte[1024];
+                    while (client != null && client.Connected)
+                    {
+                        try
+                        {
+                            int bytesRead = stream.Read(buffer, 0, buffer.Length);
+                            if (bytesRead == 0) break;  // 连接正常关闭
 
-
-                while (true && client!= null && client.Connected) {
-
-                    // 接收数据
-                    int bytesRead = stream.Read(buffer, 0, buffer.Length);
-
-                    // 将接收到的字节数据转换为字符串
-                    string receivedData = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-
-                    //非空数据
-                    if (!string.IsNullOrEmpty(receivedData)) {
-
-                        //记录接收到的数据
-                        Log.LogInfo($"上位机接收到服务端({_resource})发送的数据[{receivedData.Length}]：{receivedData}");
-
-                        // 处理接收到的数据
-                        receivedDatas.Add(receivedData);
+                            string receivedData = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+                            if (!string.IsNullOrEmpty(receivedData))
+                            {
+                                Log.LogInfo($"上位机接收到服务端({_resource})发送的数据[{receivedData.Length}]：{receivedData}");
+                                receivedDatas.Add(receivedData);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.LogInfo($"服务端断开连接: {ex.Message}");
+                            break;  // 跳出内层循环，进入外层循环等待重连
+                        }
                     }
                 }
-            } 
-            catch (Exception ex) {
+                catch (Exception ex)
+                {
+                    Log.LogError($"监听线程异常: {ex.Message}");
+                }
 
-                MessageBox.Show($"{ex}");
-                Log.LogError($"{ex.Message};{ex.StackTrace}");
+                // 连接断开，等待重连
+                Thread.Sleep(1000);
             }
         }
 
         [DriverHandler("TcpClienSendMsg")]
         [Param("Msg", DataType.String, "print;V1.7-EVT-10.81.07.000001232202403290166")]
-        public IDriverHandlerResult TcpClienSendMsg(ParamValue Msg) {
-            try {
+        public IDriverHandlerResult TcpClienSendMsg(ParamValue Msg)
+        {
+            try
+            {
+                // ← 添加这段逻辑：如果连接断开，触发重连
+                if (client == null || !client.Connected)
+                {
+                    Log.LogInfo("连接断开，尝试重连...");
+                    Disconnect();  // 清理旧连接
+                    Connect();     // 重新连接
 
-                bool ret = false;
-                var msg = "";
-                
-                if (client.Connected) {
+                    // 等待连接恢复
+                    Thread.Sleep(1000);
+                }
 
+                if (client != null && client.Connected)
+                {
                     NetworkStream stream = client.GetStream();
                     byte[] data = Encoding.UTF8.GetBytes(Msg.Value);
-                    stream.Write(data, 0, data.Length);               
-                    ret = true;
-                    msg = $"发送数据：{Msg} 成功";
+                    stream.Write(data, 0, data.Length);
 
+                    string msg = $"发送数据：{Msg} 成功";
                     Log.LogInfo(msg);
-                } 
-                else {
-
-                    ret = false;
-                    msg = $"连接{_resource}异常";
-                    Log.LogInfo(msg);
+                    return new DriverHandlerResult(true, msg);
                 }
- 
-                return new DriverHandlerResult(ret, msg);
-            } catch (Exception ex) {
-
+                else
+                {
+                    string msg = $"连接{_resource}异常";
+                    Log.LogInfo(msg);
+                    return new DriverHandlerResult(false, msg);
+                }
+            }
+            catch (Exception ex)
+            {
                 ErrHandle.ReportWarn(ex);
                 return new DriverHandlerResult(false, ex.ToString());
             }
-        
         }
 
         [DriverHandler("TcpClientGetMsg")]

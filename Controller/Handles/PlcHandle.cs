@@ -2,6 +2,7 @@
 using EvtApp.Execption;
 using EvtApp.modle.AOI;
 using EvtApp.modle.Common;
+using EvtApp.modle.MOMInfoModel;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
 using EvtApp.UI.Process;
@@ -459,6 +460,8 @@ namespace EvtApp.Controller.Handles {
 
                     if ((int)ret.Obj == int.Parse(context.CurrentProc.Param("Value")))
                     {
+                        context.Result = ProcessStatus.Pass;
+
                         return new ProcessResult(context.CurrentProcIndex + 1);
                     }
 
@@ -1313,117 +1316,106 @@ namespace EvtApp.Controller.Handles {
         [Param("ErrorProcess", DataType.String, "Finalize")]
         public IProcessResult DetermineInspectionMode(IProcedureContext context)
         {
-
             try
             {
-
                 var addrstr = context.CurrentProc.Param("Addr").Value;
                 var plc = Driver(context.CurrentProc.Param("DriverName")) as MitsubishiFx3uDriver;
-                int interval = int.Parse(context.CurrentProc.Param("Interval"));
-                int value = int.Parse(context.CurrentProc.Param("Value"));
-                int tipsValue = int.Parse(context.CurrentProc.Param("TipsValue"));
-                int haltValue = int.Parse(context.CurrentProc.Param("HaltValue"));
-                int ngValue = int.Parse(context.CurrentProc.Param("NgValue"));
-                int spotValue = int.Parse(context.CurrentProc.Param("SpotValue"));
+                int interval = int.Parse(context.CurrentProc.Param("Interval")); // 点检间隔（小时）
+                int value = int.Parse(context.CurrentProc.Param("Value"));       // 正常值
+                int tipsValue = int.Parse(context.CurrentProc.Param("TipsValue")); // 提示点检值
+                int haltValue = int.Parse(context.CurrentProc.Param("HaltValue")); // 强制点检值
+                int ngValue = int.Parse(context.CurrentProc.Param("NgValue"));   // NG值
+                int spotValue = int.Parse(context.CurrentProc.Param("SpotValue")); // 点检中值
 
                 var tools = new UtilsTools();
                 var database = tools.GetDatabaseDriver();
                 var failProcess = context.CurrentProc.Param("ErrorProcess");
                 var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
 
-                IDriverHandlerResult ret = new DriverHandlerResult(false);
+                // 1. NG/Fail 处理
                 if (context.Result == ProcessStatus.NG || context.Result == ProcessStatus.Fail)
                 {
-                    ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", ngValue));
-
+                    plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", ngValue));
                     return new ProcessResult(context.CurrentProcIndex + 1);
                 }
+
+                // 2. 点检模式
                 if (context.StationInfo.SpotCheck)
                 {
-
-                    //记录点检数据
                     database.RecordSpotCheck(
                         new ParamValue("ProductName", context.StationInfo.ProductName),
                         new ParamValue("CheckName", "AOISoptCheck"),
                         new ParamValue("CheckResult", "OK"));
                     context.StationInfo.BackUpConfig = true;
-                    ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr),new ParamValue("DValue", spotValue));
-
+                    plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", spotValue));
                     return new ProcessResult(context.CurrentProcIndex + 1);
                 }
 
+                // 3. 查询最近一次点检记录（增加时间过滤，只查最近30天）
                 var spotcheckresult = database.GetSpotCheck(
                     new ParamValue("ProductName", context.StationInfo.ProductName),
-                    new ParamValue("CheckName", "AOISoptCheck"));
-                if (spotcheckresult.Success)
+                    new ParamValue("CheckName", "AOISoptCheck"),
+                    new ParamValue("Days", 30)); // 只查最近30天
+
+                if (!spotcheckresult.Success)
                 {
+                    context.Log.LogError($"查询点检记录失败：{spotcheckresult.Message}");
+                    MessageBox.Show($"查询点检记录失败，请检查数据库连接");
+                    return new ProcessResult(context.CurrentProcIndex); // 重试
+                }
 
-                    double minutes = 10000000000000;
-                    var time = DateTime.Now;
+                var spotchecks = JsonConvert.DeserializeObject<List<SpotCheckModle>>(spotcheckresult.Message);
 
-                    List<SpotCheckModle> spotchecks = JsonConvert.DeserializeObject<List<SpotCheckModle>>(spotcheckresult.Message);
-                    for (int i = 0; i < spotchecks.Count; i++)
-                    {
+                // 4. 没有点检记录 → 强制点检
+                if (spotchecks == null || spotchecks.Count == 0)
+                {
+                    context.Log.LogInfo("无点检记录，强制点检");
+                    MessageBox.Show("未找到点检记录，请执行点检");
+                    plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", haltValue));
+                    return new ProcessResult(failProcessIndex); // 跳转到失败流程
+                }
 
-                        var temp = (DateTime.Now - spotchecks[i].CheckTime).TotalMinutes;
-                        if (temp < minutes)
-                        {
-                            minutes = temp;
-                            time = spotchecks[i].CheckTime;
-                        }
-                    }
+                // 5. 查找最近一次点检
+                var latestSpotCheck = spotchecks.OrderByDescending(s => s.CheckTime).First();
+                var minutes = (DateTime.Now - latestSpotCheck.CheckTime).TotalMinutes;
+                var hours = minutes / 60;
 
-                    if (minutes >= (interval-1) * 60 
-                        && minutes < interval * 60)
-                    {
-                        context.Log.LogInfo($"最近有点检时间：{time},至今：{minutes / 60}H 记录，提示点检");
-                        ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr),new ParamValue("DValue", tipsValue));
+                context.Log.LogInfo($"最近点检时间：{latestSpotCheck.CheckTime}，距今 {hours:F1} 小时");
 
-                        return new ProcessResult(context.CurrentProcIndex + 1);
-
-                    }
-
-                    if (minutes >= interval * 60)
-                    {
-
-                        context.Log.LogInfo($"最近有点检时间：{time},至今：{minutes / 60}H 记录，强制点检");
-                        ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", haltValue));
-
-                        return new ProcessResult(context.CurrentProcIndex + 1);
-                    }
-
-                    context.Log.LogInfo($"最近有点检时间：{time},至今：{minutes / 60}H 记录，无需点检");
-                    ret = plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", value));
-
-                    return new ProcessResult(context.CurrentProcIndex + 1);
-
+                // 6. 判断点检状态
+                if (minutes >= interval * 60) // 超过点检间隔
+                {
+                    context.Log.LogInfo($"超过点检间隔{interval}小时，强制点检");
+                    MessageBox.Show($"距离上次点检已超过{interval}小时，请执行点检");
+                    plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", haltValue));
+                    return new ProcessResult(failProcessIndex); // 强制点检，停止流程
+                }
+                else if (minutes >= (interval - 1) * 60) // 距离点检间隔还有1小时
+                {
+                    context.Log.LogInfo($"距离点检还有{interval - hours:F1}小时，提示点检");
+                    MessageBox.Show($"距离上次点检已{hours:F1}小时，建议执行点检");
+                    plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", tipsValue));
+                    return new ProcessResult(context.CurrentProcIndex + 1); // 提示但继续
                 }
                 else
                 {
-
-                    MessageBox.Show($"查询点检记录失败：{spotcheckresult.Message}");
+                    context.Log.LogInfo($"点检正常，距离下次点检还有{interval - hours:F1}小时");
+                    plc.WriteDevice(new ParamValue("DeviceName", addrstr), new ParamValue("DValue", value));
+                    return new ProcessResult(context.CurrentProcIndex + 1);
                 }
-
-
-                UtilsTools.Delay(500);
-
-                return new ProcessResult(context.CurrentProcIndex);
             }
             catch (Exception ex)
             {
-
                 var errorProcess = context.CurrentProc.Param("ErrorProcess");
                 var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
                 if (errorProcessIndex < 0)
                 {
-
                     errorProcessIndex = context.CurrentProcIndex;
                 }
                 context.CurrentProc.Result = ProcessStatus.Error;
                 context.Exception = ex;
                 context.Message = ex.Message;
                 ErrHandle.ReportWarn(ex);
-
                 return new ProcessResult(errorProcessIndex);
             }
         }
@@ -1726,6 +1718,7 @@ namespace EvtApp.Controller.Handles {
             try
             {
                 var mes = new MesDriver();
+                var mom = new MomDriver();
                 //Step1:读取任务号
                 var addrstr = context.CurrentProc.Param("Addr").Value;
                 var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
@@ -1756,7 +1749,7 @@ namespace EvtApp.Controller.Handles {
 
                         UtilsTools.Delay(1000);
 
-                        //Step3：处理视觉检测并发送偏移量
+                        //Step3：处理视觉检测
                         var tempmsg = driver.TcpClientGetMsg();
                         if (tempmsg.Success)
                         {
@@ -1764,49 +1757,88 @@ namespace EvtApp.Controller.Handles {
                             var msgs = JsonConvert.DeserializeObject<List<string>>(tempmsg.Message);
                             for (int j = 0; j < msgs.Count; j++)
                             {
-
                                 if (msgs[j].Contains("OK"))
-                                {
-                                   
+                                {                                 
                                     var msg = msgs[j].Split(';');
                                     if (msg.Length ==1)
                                     {
                                         plc.WriteDevice(
-                                     context.CurrentProc.Param("ReAddr"),
-                                     new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue"))));
+                                         context.CurrentProc.Param("ReAddr"),
+                                         new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue"))));
 
                                         return new ProcessResult(context.CurrentProcIndex + 1);
                                     }
-                                    var mesOutSn = mes.EVT_GET_REALSE_SN(new ParamValue("SerialNo", context.StationInfo.ProductSn));
-                                    context.Log.LogInfo($"厂内码：{context.StationInfo.ProductSn}；mes：{mesOutSn.Message};壳体标签厂外码码：{ msgs[j]}");
-                                    if (mesOutSn.Success)
+                                    string lableOutSn = msg[1];
+                                    if (context.StationInfo.UseNewMes)
                                     {
+                                        var bindInfo = mom.GetProOutBindInfo(
+                                               new ParamValue("DataAuth", "1001"),
+                                               new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                               new ParamValue("OutSn", " ")); // 如果只查产品SN，出厂条码传空
 
-                                       
-                                        string mesSn = mesOutSn.Message.Substring(3, mesOutSn.Message.Length - 3);
-                                        string lableOutSn = msg[1];
-                           
-                                        if (!(mesSn == lableOutSn))
+                                        // 解析绑定记录结果
+                                        var bindResponse = JsonConvert.DeserializeObject<MomResponsecs<ProOutBindData>>(bindInfo.Message);
+                                        if (bindResponse == null
+                                            && !bindResponse.IsSuccess)
                                         {
-                                            var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
-                                                $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{mesSn};" +
-                                                $"壳体标签厂外码：{lableOutSn}");
-                                            from.ShowDialog();
-
+                                            context.Message = $"Mes 出厂条码查询失败：{bindResponse.Msg}";
+                                            continue;
                                         }
+
+                                        if (bindResponse.IsSuccess && bindResponse.Data != null)
+                                        {
+
+                                            var snList = bindResponse.Data.SnList.OrderByDescending(a => a.BingTime).ToList();
+
+                                            if (snList != null && snList.Count > 0)
+                                            {
+                                                // 获取第一个绑定项
+                                                var firstItem = snList[0];
+                                                string realseSn = firstItem.OutSn;
+                                                if (!(realseSn == lableOutSn))
+                                                {
+                                                    var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
+                                                        $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{realseSn};" +
+                                                        $"壳体标签厂外码：{lableOutSn}");
+                                                    from.ShowDialog();
+                                                    MessageBox.Show($"壳体上面标签场外码和产品绑定场外码不匹配");
+                                                }
+                                            }
+                                        }
+
                                     }
                                     else
                                     {
-                                        MessageBox.Show("未能通过MES，根据场内码获取厂外码");
+                                        var mesOutSn = mes.EVT_GET_REALSE_SN(new ParamValue("SerialNo", context.StationInfo.ProductSn));
+                                        context.Log.LogInfo($"厂内码：{context.StationInfo.ProductSn}；mes：{mesOutSn.Message};壳体标签厂外码码：{ msgs[j]}");
+                                        if (mesOutSn.Success)
+                                        {
+                                            string mesSn = mesOutSn.Message.Substring(3, mesOutSn.Message.Length - 3);
+                                       
+                                            if (!(mesSn == lableOutSn))
+                                            {
+                                                var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
+                                                    $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{mesSn};" +
+                                                    $"壳体标签厂外码：{lableOutSn}");
+                                                from.ShowDialog();
+                                                MessageBox.Show($"壳体上面标签场外码和产品绑定场外码不匹配");
+                                            }
+                                        }
+                                        else
+                                        {
+                                            MessageBox.Show("未能通过MES，根据场内码获取厂外码");
+                                        }
+
+                                        plc.WriteDevice(
+                                            context.CurrentProc.Param("ReAddr"),
+                                            new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
+                                        );
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
                                     }
-                                    plc.WriteDevice(
-                                        context.CurrentProc.Param("ReAddr"),
-                                        new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
-                                    );
 
-                                    return new ProcessResult(context.CurrentProcIndex + 1);
                                 }
-
+                                   
                                 if (msgs[j].Contains("NG"))
                                 {
                                     var msg = msgs[j].Split(';');
@@ -1881,6 +1913,7 @@ namespace EvtApp.Controller.Handles {
             try
             {
                 var mes = new MesDriver();
+                var mom = new MomDriver();
                 //Step1:读取任务号
                 var addrstr = context.CurrentProc.Param("Addr").Value;
                 var driver = Driver(context.CurrentProc.Param("TcpClient")) as TcpClientDriver;
@@ -1927,40 +1960,48 @@ namespace EvtApp.Controller.Handles {
                                     if (msg.Length == 1)
                                     {
                                         plc.WriteDevice(
-                                     context.CurrentProc.Param("ReAddr"),
-                                     new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue"))));
+                                         context.CurrentProc.Param("ReAddr"),
+                                         new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue"))));
 
                                         return new ProcessResult(context.CurrentProcIndex + 1);
                                     }
-                                    //根据壳体KeySN获取产品SN
-                                    var bindProductSN = mes.GetProductSnByKeySn(new ParamValue("KeySN", msgArray[1]));  
-                                    if (bindProductSN.Success)
+                                    if (context.StationInfo.UseNewMes)
                                     {
-                                        var mesOutSn = mes.EVT_GET_REALSE_SN(new ParamValue("SerialNo", context.StationInfo.ProductSn));
-                                        if (mesOutSn.Success)
+                                        //MOM缺少接口
+                                    }
+                                    else
+                                    {
+                                        //根据壳体KeySN获取产品SN
+                                        var bindProductSN = mes.GetProductSnByKeySn(new ParamValue("KeySN", msgArray[1]));
+                                        if (bindProductSN.Success)
                                         {
-
-                                            context.Log.LogInfo($"厂内码：{context.StationInfo.ProductSn}；mes绑定的厂外码：{mesOutSn.Message};壳体绑定的产品码：{bindProductSN.Message}");
-                                            string mesSn = mesOutSn.Message.Substring(3, mesOutSn.Message.Length - 3);
-                                            string bindSn = bindProductSN.Message;
-                                            if (!(context.StationInfo.ProductSn == bindSn))
+                                            var mesOutSn = mes.EVT_GET_REALSE_SN(new ParamValue("SerialNo", context.StationInfo.ProductSn));
+                                            if (mesOutSn.Success)
                                             {
-                                                var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
-                                                    $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{mesSn};" +
-                                                    $"壳体绑定的产品码：{bindSn}");
-                                                from.ShowDialog();
 
+                                                context.Log.LogInfo($"厂内码：{context.StationInfo.ProductSn}；mes绑定的厂外码：{mesOutSn.Message};壳体绑定的产品码：{bindProductSN.Message}");
+                                                string mesSn = mesOutSn.Message.Substring(3, mesOutSn.Message.Length - 3);
+                                                string bindSn = bindProductSN.Message;
+                                                if (!(context.StationInfo.ProductSn == bindSn))
+                                                {
+                                                    var from = new AlarmFrom(AlarmType.Visual_Inspection_NG, context.StationInfo.Station,
+                                                        $"厂内码：{context.StationInfo.ProductSn}；厂内码绑定的厂外码：{mesSn};" +
+                                                        $"壳体绑定的产品码：{bindSn}");
+                                                    from.ShowDialog();
+                                                    MessageBox.Show($"侧边壳体码绑定的场外码和产品绑定场外码不匹配");
+                                                }
+                                            }
+                                            else
+                                            {
+                                                MessageBox.Show("未能通过MES，根据场内码获取厂外码");
                                             }
                                         }
                                         else
                                         {
-                                            MessageBox.Show("未能通过MES，根据场内码获取厂外码");
+                                            MessageBox.Show(bindProductSN.Message);
                                         }
                                     }
-                                    else
-                                    {
-                                        MessageBox.Show(bindProductSN.Message);
-                                    }
+
                                     plc.WriteDevice(
                                         context.CurrentProc.Param("ReAddr"),
                                         new ParamValue("DValue", int.Parse(context.CurrentProc.Param("OKValue")))
