@@ -1,7 +1,9 @@
 ﻿using EvtApp.Controller.Drivers;
 using EvtApp.Execption;
+using EvtApp.modle.AOI;
 using EvtApp.modle.Common;
 using EvtApp.modle.MOMInfoModel;
+using EvtApp.modle.PumpingModel;
 using EvtApp.modle.Vision;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
@@ -891,7 +893,7 @@ namespace EvtApp.Controller.Handles {
                                 string sn = null;
 
                                 // 情况1：从文件名中提取SN（格式：V1.0-EVT-xxx_时间戳）
-                                var match = Regex.Match(fileName, @"(V1\.0-EVT-\d+)(?=_)");
+                                var match = Regex.Match(fileName, @"(V\d+\.\d+-EVT-\d+)(?=_)");
                                 if (match.Success)
                                 {
                                     sn = match.Groups[1].Value;
@@ -902,7 +904,7 @@ namespace EvtApp.Controller.Handles {
                                     var dirs = file.Split(Path.DirectorySeparatorChar);
                                     foreach (var dir in dirs)
                                     {
-                                        match = Regex.Match(dir, @"(V1\.0-EVT-\d+)");
+                                        match = Regex.Match(dir, @"(V\d+\.\d+-EVT-\d+)");
                                         if (match.Success)
                                         {
                                             sn = match.Groups[1].Value;
@@ -1051,7 +1053,7 @@ namespace EvtApp.Controller.Handles {
                                     var dirs = file.Split(Path.DirectorySeparatorChar);
                                     foreach (var dir in dirs)
                                     {
-                                        match = Regex.Match(dir, @"(V\d+\.\d+-EVT-\d+)(?=_)");
+                                        match = Regex.Match(dir, @"(V\d+\.\d+-EVT-\d+)");
                                         if (match.Success)
                                         {
                                             sn = match.Groups[1].Value;
@@ -1072,7 +1074,7 @@ namespace EvtApp.Controller.Handles {
                                     {
                                         var bindInfo = mom.GetProOutBindInfo(
                                                new ParamValue("DataAuth", "1001"),
-                                               new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                               new ParamValue("ProSn", sn),
                                                new ParamValue("OutSn", " ")); // 如果只查产品SN，出厂条码传空
 
                                         // 解析绑定记录结果
@@ -1131,10 +1133,16 @@ namespace EvtApp.Controller.Handles {
 
                             }
 
-                            foreach (var dir in Directory.GetDirectories(currentPath))
-                            {
-                                ScanDirectory(dir);
-                            }
+                            //foreach (var dir in Directory.GetDirectories(currentPath))
+                            //{
+                            //    ScanDirectory(dir);
+                            //}
+                        }
+
+                        // 再递归处理子目录（移到外面）
+                        foreach (var dir in Directory.GetDirectories(currentPath))
+                        {
+                            ScanDirectory(dir);
                         }
                     }
                     catch (Exception ex)
@@ -1376,6 +1384,101 @@ namespace EvtApp.Controller.Handles {
                 }
 
              
+
+            }
+            catch (Exception ex)
+            {
+
+                context.CurrentProc.Result = ProcessStatus.Error;
+                context.Exception = ex;
+                context.Message = ex.Message;
+                ErrHandle.ReportWarn(ex);
+                UtilsTools.Delay(10000);
+                MessageBox.Show(ex.Message);
+
+                var errorProcess = context.CurrentProc.Param("ErrorProcess");
+                var errorProcessIndex = context.GetProcessIndexByName(errorProcess.Value);
+                return new ProcessResult(errorProcessIndex);
+            }
+        }
+
+        [ProcessHandler("VerificationBlacklist", "校验黑名单")]
+        [Param("Process", DataType.String, "标签打印1(出厂)测试")]
+        [Param("FailProcess", DataType.String, "WriteResponse")]
+        [Param("ErrorProcess", DataType.String, "Finalize")]
+        public IProcessResult VerificationBlacklist(IProcedureContext context)
+        {
+
+            try
+            {
+                string process = context.CurrentProc.Param("Process").Val<string>();
+
+                var failProcess = context.CurrentProc.Param("FailProcess");
+                var failProcessIndex = context.GetProcessIndexByName(failProcess.Value);
+                var mes = new MesDriver();
+
+                if (context.StationInfo.MesCheckIn)
+                {
+
+                    if (context.StationInfo.SpotCheck)
+                    {
+
+                        context.StationInfo.SpotCheck = true;
+                        MessageBox.Show("点检产品！");
+
+                        return new ProcessResult(context.CurrentProcIndex + 1);
+                    }
+                    // 调用黑名单查询方法
+                    var blacklistResult = mes.GetBlacklist(
+                        new ParamValue("process", process),
+                        new ParamValue("sn", context.StationInfo.WaitWriteSN)
+                    );
+
+                    if (blacklistResult.Success)
+                    {
+                        // 解析黑名单数据
+                        var response = JsonConvert.DeserializeObject<ModResponseResult>(
+                            blacklistResult.Message
+                        );
+
+                        if (response?.Success == true && response.Data != null)
+                        {
+                            // 检查是否在黑名单中且被禁止测试
+                            if (response.Data.DisableTest
+                                || response.Data.DisableMes)
+                            {
+                                context.Log.LogInfo(
+                                    $"产品 {context.StationInfo.WaitWriteSN} 在测试黑名单中，禁止测试。" +
+                                    $"原因：{response.Data.Note}"
+                                );
+                                MessageBox.Show(
+                                $"产品 {context.StationInfo.WaitWriteSN} 在测试黑名单中，禁止测试。" +
+                                $"原因：{response.Data.Note}"
+                                ,"警告");
+
+                                return new ProcessResult(failProcessIndex);
+                            }
+                        }
+                    }else 
+                    {
+                        MessageBox.Show($"校验黑名单接口调取失败，{blacklistResult.Message}");
+                    }
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+
+                }
+                else
+                {
+
+                    //提示MES被屏蔽确认
+                    context.CurrentProc.Result = ProcessStatus.Error;
+                    context.Message = $"MES校验被屏蔽确认,请确认";
+                    MessageBox.Show(context.Message);
+
+                    return new ProcessResult(context.CurrentProcIndex + 1);
+                }
+
+
 
             }
             catch (Exception ex)

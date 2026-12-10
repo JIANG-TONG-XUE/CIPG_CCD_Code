@@ -42,7 +42,7 @@ namespace EvtApp.Controller.Handles {
 
                     //记录点检数据
                     database.RecordSpotCheck(
-                        new ParamValue("ProductName", context.StationInfo.ProductName),
+                        new ParamValue("ProductName", context.StationInfo.ProductSn.Substring(18, 9)),
                         new ParamValue("CheckName", "AOISoptCheck"),
                         new ParamValue("CheckResult", "OK"));
                     context.StationInfo.BackUpConfig = true;
@@ -51,7 +51,7 @@ namespace EvtApp.Controller.Handles {
                 }
 
                 var spotcheckresult = database.GetSpotCheck(
-                    new ParamValue("ProductName", context.StationInfo.ProductName),
+                    new ParamValue("ProductName", context.StationInfo.ProductSn.Substring(18, 9)),
                     new ParamValue("CheckName", "AOISoptCheck"));
                 if (spotcheckresult.Success) {
 
@@ -698,7 +698,7 @@ namespace EvtApp.Controller.Handles {
 
                                     driver.TcpClientCleMsg();
                                     context.Result = ProcessStatus.Pass;
-                                    UtilsTools.SaveImage("OK",context.StationInfo.ProductSn);
+                                    //UtilsTools.SaveImage("OK",context.StationInfo.ProductSn);
                                     tools.SetAlarm(true, false, false, false);
 
                                     return new ProcessResult(successProcessIndex);
@@ -726,7 +726,7 @@ namespace EvtApp.Controller.Handles {
                                             context.Result = ProcessStatus.NG;
 
                                             context.Log.LogInfo($"保存NG图片，SN:{context.StationInfo.ProductSn}");
-                                            UtilsTools.SaveImage("NG", context.StationInfo.ProductSn);
+                                            //UtilsTools.SaveImage("NG", context.StationInfo.ProductSn);
                                             tools.SetAlarm(true, false, false, false);
 
                                             return new ProcessResult(context.CurrentProcIndex + 1);
@@ -738,7 +738,7 @@ namespace EvtApp.Controller.Handles {
                                             if (result == DialogResult.Yes)
                                             {
                                                 context.Log.LogInfo($"保存OK图片，SN:{context.StationInfo.ProductSn}");
-                                                UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);
+                                                //UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);
                                                 tools.SetAlarm(true, false, false, false);
 
                                                 return new ProcessResult(context.CurrentProcIndex + 1);
@@ -749,7 +749,7 @@ namespace EvtApp.Controller.Handles {
                                     if (ok)
                                     {
                                         context.Log.LogInfo($"保存OK图片，SN:{context.StationInfo.ProductSn}");
-                                        UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);
+                                        //UtilsTools.SaveImage("OK", context.StationInfo.ProductSn);
                                         tools.SetAlarm(true, false, false, false);
 
                                         return new ProcessResult(context.CurrentProcIndex + 1);
@@ -857,7 +857,7 @@ namespace EvtApp.Controller.Handles {
                             foreach (var str in msgs)
                             {
 
-                                //context.Log.LogInfo($"接收到视觉检测结果：{str}");
+                                context.Log.LogInfo($"接收到视觉检测结果：{str}");
                                 //var strs = str.Split(',');
                                 //if (strs.Length > 2)
                                 //{

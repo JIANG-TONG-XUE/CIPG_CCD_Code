@@ -1,5 +1,6 @@
 ﻿using EvtApp.Controller.Drivers;
 using EvtApp.Execption;
+using EvtApp.modle.MOMInfoModel;
 using EvtApp.Tools;
 using EvtApp.Ui.Common;
 using EvtApp.UI.Process;
@@ -1244,11 +1245,13 @@ namespace EvtApp.Controller.Handles {
                     {
 
                         context.Result = ProcessStatus.Pass;
+                        return new ProcessResult(context.CurrentProcIndex + 1);
                     }
                     else
                     {
 
                         var mes = new MesDriver();
+                        var mom = new MomDriver();
                         do
                         {
                             if (context.StationInfo.SpotCheck)
@@ -1258,35 +1261,107 @@ namespace EvtApp.Controller.Handles {
                                 context.Log.LogInfo("点检产品无需过站：" + " SN：" + context.StationInfo.ProductSn);
                                 break;
                             }
-                            var ress = mes.Sn_Pass_Staion(
-                                new ParamValue("ModelNo", context.StationInfo.Mo),
-                                new ParamValue("SerialNo", context.StationInfo.ProductSn),
-                                new ParamValue("Station", context.StationInfo.Station),
-                                new ParamValue("ResultStr", "NG"),
-                                new ParamValue("Ng_Code", "A01"),
-                                new ParamValue("Ng_Info", "3D激光测量异常，人工判定NG"),
-                                new ParamValue("PersonName", context.StationInfo.UnlockUser)
-                            );
-                            if (ress.Message.Contains("NG"))
+                            #region MOM
+                            if (context.StationInfo.UseNewMes)
+                            {
+                                for (int i = 0; i < 3; i++)
+                                {
+
+                                    var snpass = mom.DevicePassSnAct(
+                                          new ParamValue("DeviceSn", " "),
+                                          new ParamValue("WorkSn", context.StationInfo.Station),
+                                          new ParamValue("ProgramName", " "),
+                                          new ParamValue("ProSn", context.StationInfo.ProductSn),
+                                          new ParamValue("Result", "NG"),
+                                          new ParamValue("OpTime", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                                          new ParamValue("OpUser", context.StationInfo.Worker),
+                                          new ParamValue("DataAuth", "1001")
+                                      );
+
+                                    // 解析返回结果
+                                    var response = JsonConvert.DeserializeObject<MomResponsecs<object>>(snpass.Message);
+                                    if (!response.IsSuccess)
+                                    {
+
+                                        context.Message = $"Mes SN过站失败：{response.Msg}";
+                                        MessageBox.Show($"{context.Message},点击确认后，会继续尝试过站，当尝试{i + 1}/3次后，将自动放行");
+                                    }
+                                    else
+                                    {
+                                      
+                                        Task.Run(() => {
+
+                                            var from = new CountdownFrom(3, $"[{context.StationInfo.ProductSn}]测试完成进行{result}过站：{snpass.Message}");
+                                            from.ShowDialog();
+                                        });
+
+
+
+                                        context.Result = ProcessStatus.Pass;
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+                                }
+
+                                return new ProcessResult(context.CurrentProcIndex + 1);
+                            }
+                            #endregion
+
+                            #region MES
+                            for (int i = 0; i < 3; i++)
                             {
 
-                                MessageBox.Show($"打不良失败：{ress.Message}");
-                            }
-                            else
-                            {
 
-                                break;
+                                var snpass = mes.Sn_Pass_Staion(
+                                    new ParamValue("ModelNo", context.StationInfo.Mo),
+                                    new ParamValue("SerialNo", context.StationInfo.ProductSn),
+                                    new ParamValue("StationSN", context.StationInfo.Station),
+                                    new ParamValue("ResultStr", "NG"),
+                                    new ParamValue("Ng_Code", "A8"),
+                                    new ParamValue("Ng_Info", "CCD检测NG"),
+                                    new ParamValue("PersonName", context.StationInfo.Worker)
+                                    );
+
+                                if (snpass.Message.Contains("NG"))
+                                {
+
+                                    context.Message = $"Mes SN过站失败：{snpass.Message}";
+                                    context.Log.LogInfo($"Mes SN过站失败：{snpass.Message}" + " SN：" + context.StationInfo.ProductSn);
+
+                                    var from = new CountdownFrom(5, $"{context.Message},点击确认后，会继续尝试过站{i + 1}/3次");
+                                    from.ShowDialog();
+
+                                }
+                                else
+                                {
+
+                                    if (snpass.Message.Contains("OK"))
+                                    {
+                             
+                                        context.Log.LogInfo($"{context.StationInfo.ProductSn} 测试完成进行NG过站。\n\rMES 过站返回：{snpass.Message}");
+
+
+                                        Task.Run(() => {
+
+                                            var from = new CountdownFrom(3, $"[{context.StationInfo.ProductSn}]测试完成进行NG过站：{snpass.Message}");
+                                            from.ShowDialog();
+                                        });
+
+                                        return new ProcessResult(context.CurrentProcIndex + 1);
+                                    }
+
+                                }
                             }
+
+                            #endregion
                         }
                         while (true);
 
                         context.Result = ProcessStatus.Pass;
 
-                        return new ProcessResult(0);
+                        return new ProcessResult(context.CurrentProcIndex + 1);
                     }
                 }
 
-                //driver.Disconnect();
                 return new ProcessResult(context.CurrentProcIndex + 1);
             }
             catch (Exception ex)

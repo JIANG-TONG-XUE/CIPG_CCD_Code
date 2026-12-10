@@ -211,6 +211,7 @@ namespace EvtApp.Controller {
             }
 
             tools.SetAlarm(true, false, false, false);
+
         }
         public void StopSys() {
             

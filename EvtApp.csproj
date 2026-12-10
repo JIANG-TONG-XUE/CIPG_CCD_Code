@@ -275,6 +275,10 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
+    <Reference Include="WebHelp, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>Dll\WebHelp.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Common\Config\ConfigModle.cs" />
@@ -414,12 +418,14 @@
     <Compile Include="modle\MOMInfoModel\EmployeeBaseInfo.cs" />
     <Compile Include="modle\MOMInfoModel\FixSnInfo.cs" />
     <Compile Include="modle\MOMInfoModel\LoginItem.cs" />
+    <Compile Include="modle\MOMInfoModel\MomComponentData.cs" />
     <Compile Include="modle\MOMInfoModel\MomResponsecs.cs" />
     <Compile Include="modle\MOMInfoModel\ProOutBindItem.cs" />
     <Compile Include="modle\MOMInfoModel\TechItem.cs" />
     <Compile Include="modle\MOMInfoModel\TestSnInfo.cs" />
     <Compile Include="modle\NailsModel\NailModle.cs" />
     <Compile Include="modle\Product\ProductModle.cs" />
+    <Compile Include="modle\PumpingModel\ModTestBlacklistInfo.cs" />
     <Compile Include="modle\PumpingModel\PumpingDataModel.cs" />
     <Compile Include="modle\RunAttitude\AttitudeCheckModle.cs" />
     <Compile Include="modle\ScrewData\OpenControl.cs" />

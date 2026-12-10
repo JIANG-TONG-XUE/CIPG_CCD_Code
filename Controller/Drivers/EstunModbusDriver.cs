@@ -130,6 +130,7 @@ namespace EvtApp.Controller.Drivers
                         stream.WriteTimeout = timeout;
                         Connected = true;
                         StartHeartbeat();
+                        EnsureRemoteMode();
                         Log.LogInfo($"EstunModbusDriver connected to {resource}");
                     }
                     else
@@ -448,6 +449,51 @@ namespace EvtApp.Controller.Drivers
                 case 0x0A: return "网关路径不可用";
                 case 0x0B: return "网关目标设备无响应";
                 default: return "未知错误";
+            }
+        }
+
+        /// <summary> 确保机器人处于远程模式 </summary>
+        private void EnsureRemoteMode()
+        {
+            try
+            {
+                // 读取机器人状态寄存器 40004
+                var status = ReadHoldingRegisters(REG_ROBOT_STATUS, 1)[0];
+                // 记录当前模式
+                Log.LogInfo($"机器人状态: 0x{status:X4} (手动:{((status >> 0) & 1) == 1} 自动:{((status >> 1) & 1) == 1} 远程:{((status >> 2) & 1) == 1})");
+                // bit2 表示远程模式
+                bool isRemote = ((status >> 2) & 1) == 1;
+
+                if (!isRemote)
+                {
+                    Log.LogInfo("机器人不在远程模式，尝试切换到远程模式...");
+
+                    // 发送切换远程模式的命令 (bit6 置1)
+
+                    WriteSingleRegister(REG_CMD, 0);
+                    Thread.Sleep(1000);
+                    WriteSingleRegister(REG_CMD, 64);
+                    // 等待模式切换完成
+                    Thread.Sleep(500);
+
+                    // 再次检查是否切换成功
+                    status = ReadHoldingRegisters(REG_ROBOT_STATUS, 1)[0];
+                    // 记录切换后的状态
+                    Log.LogInfo($"切换后状态: 0x{status:X4} (手动:{((status >> 0) & 1) == 1} 自动:{((status >> 1) & 1) == 1} 远程:{((status >> 2) & 1) == 1})");
+                    isRemote = ((status >> 2) & 1) == 1;
+                    if (isRemote)
+                        Log.LogInfo("成功切换到远程模式");
+                    else
+                        Log.LogInfo("切换到远程模式失败，请检查示教器上的钥匙开关是否在远程位置");
+                }
+                else
+                {
+                    Log.LogInfo("机器人已在远程模式");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.LogError($"EnsureRemoteMode 失败: {ex.Message}");
             }
         }
 

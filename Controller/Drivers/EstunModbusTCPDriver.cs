@@ -9,6 +9,9 @@ using EvtApp.Execption;
 
 namespace EvtApp.Controller.Drivers
 {
+
+    //弃用
+
     /// <summary>
     /// 基于 Modbus TCP 的 Estun 机器人驱动 (符合 RCS2 V2.0 标准)
     /// 通信地址：控制柜网口3 (示教器 ETH1)，默认 IP 192.168.6.68，端口 502
@@ -135,8 +138,8 @@ namespace EvtApp.Controller.Drivers
                     //Log.LogInfo($"机器人状态: 0x{status:X4} (手动:{((status >> 0) & 1) == 1} 自动:{((status >> 1) & 1) == 1} 远程:{((status >> 2) & 1) == 1})");
 
 
-                    //// 确保处于远程模式
-                    //EnsureRemoteMode();
+                    // 确保处于远程模式
+                    EnsureRemoteMode();
 
 
                     WriteSingleRegister(REG_CMD_PERMISSION_SET, 0x11);

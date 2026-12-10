@@ -115,6 +115,33 @@ namespace EvtApp.Controller.Drivers {
             }
         }
 
+        [DriverHandler("GetBlacklist", "获取测试黑名单")]
+        [Param("process", DataType.String, " ")]
+        [Param("sn", DataType.String, " ")]
+        public IDriverHandlerResult GetBlacklist(ParamValue process, ParamValue sn)
+        {
+
+            string ret = "调用接口失败，获取测试黑名单";
+            try
+            {
+                string Url = $"http://192.168.50.76:9000/api/BlackList/" + process + "/"+ sn;
+                Log.LogInfo("[测试工程部]方法（GetBlacklist）请求：" + Url);
+                var resstr = HttpHelper.HttpGet(Url,"");
+                ret = resstr.Trim('\"').Replace("\\", "");
+                Log.LogInfo("[测试工程部]方法（GetBlacklist）结果：" + ret);
+
+                var ress = JsonConvert.DeserializeObject<ResponseResult>(ret);
+
+                return new DriverHandlerResult(ress.Success, ret);
+            }
+            catch (Exception ex)
+            {
+                ret += ex.ToString();
+                MessageBox.Show("获取测试黑名单（GetBlacklist）异常：" + ex.ToString());
+                return new DriverHandlerResult(false, ret);
+            }
+        }
+
 
         [DriverHandler("UploadTestResult","上传气密数据")]
         [Param("StationCode", DataType.String, "A3A2001", Description = "device identify")]

@@ -556,12 +556,18 @@ namespace EvtApp.Controller.Handles {
             {
                 var mes = new MesDriver();
                 var mom = new MomDriver();
+              
                 var tools = new UtilsTools();
+                var database = tools.GetDatabaseDriver();
 
                 if (context.StationInfo.SpotCheck) {
 
                     MessageBox.Show("点检产品无需过站");
                     context.Log.LogInfo("点检产品无需过站：" + " SN：" + context.StationInfo.ProductSn);
+                    database.RecordSpotCheck(
+                   new ParamValue("ProductName", context.StationInfo.ProductSn.Substring(18, 9)),
+                   new ParamValue("CheckName", "AOISoptCheck"),
+                   new ParamValue("CheckResult", "OK"));
 
                     return new ProcessResult(context.CurrentProcIndex + 1);
                 }
@@ -618,7 +624,6 @@ namespace EvtApp.Controller.Handles {
                             else
                             {
                                 //插入过站数据到数据库里
-                                var database = tools.GetDatabaseDriver();
                                 database.RecordProductWorkInfo(
                                     new ParamValue("ProductSN", context.StationInfo.ProductSn),
                                     new ParamValue("ProductCode", context.StationInfo.ProductSn.Substring(9, 18)),
@@ -747,7 +752,6 @@ namespace EvtApp.Controller.Handles {
                             if (snpass.Message.Contains("OK")) {
 
                                 //插入过站数据到数据库里                              
-                                var database = tools.GetDatabaseDriver();
                                 database.RecordProductWorkInfo(
                                     new ParamValue("ProductSN", context.StationInfo.ProductSn),
                                     new ParamValue("ProductCode", context.StationInfo.ProductCode),

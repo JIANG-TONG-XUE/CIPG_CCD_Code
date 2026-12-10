@@ -934,6 +934,57 @@ namespace EvtApp.Tools
                 throw new Exception(errorMsg, ex);
             }
         }
+
+        /// <summary>
+        /// 带Token的POST请求（复用PostApiTokenTLS_12的实现）
+        /// </summary>
+        public static string PostApiWithTokenTLS_12(string url, string data, string token)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                ServicePointManager.Expect100Continue = false;
+                ServicePointManager.DefaultConnectionLimit = 100;
+
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.ContentType = "application/json";
+                request.Timeout = 30000;
+                request.KeepAlive = false;
+
+                // 添加Authorization头
+                request.Headers.Add("Authorization", "Bearer " + token);
+
+                byte[] payload = Encoding.UTF8.GetBytes(data);
+                request.ContentLength = payload.Length;
+
+                using (Stream writer = request.GetRequestStream())
+                {
+                    writer.Write(payload, 0, payload.Length);
+                }
+
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+                using (Stream s = response.GetResponseStream())
+                using (StreamReader sRead = new StreamReader(s))
+                {
+                    string postContent = sRead.ReadToEnd();
+                    return postContent;
+                }
+            }
+            catch (WebException ex)
+            {
+                string errorMsg = $"请求失败: {ex.Message}";
+                if (ex.Response != null)
+                {
+                    using (StreamReader reader = new StreamReader(ex.Response.GetResponseStream()))
+                    {
+                        errorMsg += $"\n响应内容: {reader.ReadToEnd()}";
+                    }
+                }
+                throw new Exception(errorMsg, ex);
+            }
+        }
+    
         public static string PostOAuthToken(string url, string clientId, string clientSecret, string username, string password)
         {
             try
@@ -1304,48 +1355,33 @@ namespace EvtApp.Tools
             }
         }
         //鼠标滚轮滚动功能
-        public void pictureBox_MouseWheel(System.Windows.Forms.PictureBox pictureBox1, object sender, MouseEventArgs e) {
-            try {
+        public void pictureBox_MouseWheel(PictureBox pictureBox, object sender, MouseEventArgs e)
+        {
+            try
+            {
+                if (pictureBox.Image == null) return;
 
+                // 缩放系数
+                double scaleFactor = e.Delta > 0 ? 1.1 : 0.9;
+
+                // 限制最小和最大缩放倍数（避免缩到0或者无限大）
+                if (pictureBox.Width * scaleFactor < pictureBox.Image.Width / 10) return;
+                if (pictureBox.Width * scaleFactor > pictureBox.Image.Width * 10) return;
+
+                int newWidth = (int)(pictureBox.Width * scaleFactor);
+                int newHeight = (int)(pictureBox.Height * scaleFactor);
+
+                // 以鼠标指针为中心缩放的位置计算
                 int x = e.Location.X;
                 int y = e.Location.Y;
-                int ow = pictureBox1.Width;
-                int oh = pictureBox1.Height;
-                int VX, VY;
-                if (e.Delta > 0)
-                {
-                    pictureBox1.Width += zoomStep;
-                    pictureBox1.Height += zoomStep;
+                int VX = (int)((double)x * (pictureBox.Width - newWidth) / pictureBox.Width);
+                int VY = (int)((double)y * (pictureBox.Height - newHeight) / pictureBox.Height);
 
-                    PropertyInfo pInfo = pictureBox1.GetType().GetProperty("ImageRectangle", BindingFlags.Instance |
-                        BindingFlags.NonPublic);
-                    Rectangle rect = (Rectangle)pInfo.GetValue(pictureBox1, null);
-
-                    pictureBox1.Width = rect.Width;
-                    pictureBox1.Height = rect.Height;
-                }
-                if (e.Delta < 0)
-                {
-
-                    if (pictureBox1.Width < myBmp.Width / 10)
-                        return;
-
-                    pictureBox1.Width -= zoomStep;
-                    pictureBox1.Height -= zoomStep;
-                    PropertyInfo pInfo = pictureBox1.GetType().GetProperty("ImageRectangle", BindingFlags.Instance |
-                        BindingFlags.NonPublic);
-                    Rectangle rect = (Rectangle)pInfo.GetValue(pictureBox1, null);
-                    pictureBox1.Width = rect.Width;
-                    pictureBox1.Height = rect.Height;
-                }
-
-                VX = (int)((double)x * (ow - pictureBox1.Width) / ow);
-                VY = (int)((double)y * (oh - pictureBox1.Height) / oh);
-                pictureBox1.Location = new Point(pictureBox1.Location.X + VX, pictureBox1.Location.Y + VY);
+                pictureBox.Width = newWidth;
+                pictureBox.Height = newHeight;
+                pictureBox.Location = new Point(pictureBox.Location.X + VX, pictureBox.Location.Y + VY);
             }
-            catch (Exception) { 
-            
-            }
+            catch { }
         }
     }
     public class CRC16check {

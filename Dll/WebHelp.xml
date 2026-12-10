@@ -1,0 +1,171 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>WebHelp</name>
+    </assembly>
+    <members>
+        <member name="M:WebHelp.HttpRequest.Read(System.IO.Stream)">
+            <summary>同步读取一个 HTTP 请求头。连接空闲超时或客户端直接断开时返回 null。</summary>
+        </member>
+        <member name="T:WebHelp.HttpServer">
+            <summary>
+            极简只读 HTTP 服务：直接使用 TcpListener，不依赖 HttpListener/URLACL/管理员权限。
+            所有后台线程均为后台线程且全程捕获异常，不会把宿主进程带崩。
+            </summary>
+        </member>
+        <member name="T:WebHelp.Json">
+            <summary>极简 JSON 序列化器，避免引入任何第三方依赖。</summary>
+        </member>
+        <member name="T:WebHelp.Router">
+            <summary>只读路由：只实现变量表与按名称查询值，不提供任何写入接口。</summary>
+        </member>
+        <member name="T:WebHelp.VariableEntry">
+            <summary>一个已注册的变量。读取时才会调用宿主提供的取值委托。</summary>
+        </member>
+        <member name="M:WebHelp.VariableEntry.GetValue(System.String@)">
+            <summary>
+            读取变量值。任何宿主代码异常都会被转换成 error 文本，不会向外抛出。
+            使用带超时的锁，避免宿主取值回调互相等待造成永久死锁。
+            </summary>
+        </member>
+        <member name="T:WebHelp.VariableRegistry">
+            <summary>进程内的变量注册表。读多写少，使用 ConcurrentDictionary，读写均不加全局锁。</summary>
+        </member>
+        <member name="T:WebHelp.WebHelpApi">
+             <summary>
+             WebHelp 入口。宿主程序引用 WebHelp.dll 后，调用 <see cref="M:WebHelp.WebHelpApi.Start"/> 启动只读 WebAPI，
+             再通过 Register* 方法把静态变量/类暴露出去。
+            
+             典型用法：
+             <code>
+             WebHelpApi.Start();                              // 监听 127.0.0.1:10119
+             WebHelpApi.Register("counter", () => _counter);  // 每次访问读取最新值
+             WebHelpApi.RegisterStatic(typeof(AppState));     // 暴露静态类的 public 静态字段/属性
+             </code>
+             所有接口均为只读，不提供任何写入通道。
+             </summary>
+        </member>
+        <member name="F:WebHelp.WebHelpApi.DefaultPort">
+            <summary>默认端口。</summary>
+        </member>
+        <member name="P:WebHelp.WebHelpApi.IsRunning">
+            <summary>服务是否正在运行。</summary>
+        </member>
+        <member name="P:WebHelp.WebHelpApi.Port">
+            <summary>当前监听端口；未运行时为 0。</summary>
+        </member>
+        <member name="P:WebHelp.WebHelpApi.LastError">
+            <summary>最近一次内部错误（用于诊断，不影响服务运行）。</summary>
+        </member>
+        <member name="P:WebHelp.WebHelpApi.VariableCount">
+            <summary>已注册变量数量。</summary>
+        </member>
+        <member name="E:WebHelp.WebHelpApi.Error">
+            <summary>内部发生异常时触发。订阅者自身抛出的异常会被吞掉，不影响服务。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Start">
+            <summary>启动服务，使用默认端口 <see cref="F:WebHelp.WebHelpApi.DefaultPort"/>，只监听本机 127.0.0.1。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Start(System.Int32)">
+            <summary>启动服务，只监听本机 127.0.0.1。</summary>
+            <param name="port">监听端口；传 0 表示由系统分配空闲端口。</param>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Start(System.Int32,System.Net.IPAddress)">
+            <summary>启动服务并指定绑定地址。绑定 0.0.0.0 会触发 Windows 防火墙提示。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Start(System.Int32,System.Net.IPAddress,System.String)">
+            <summary>启动服务，并设置访问令牌（请求头 X-WebHelp-Token 或查询参数 token）。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.TryStart(System.String@)">
+            <summary>尝试启动服务，失败时返回 false 并给出原因，不抛异常。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.TryStart(System.String@,System.Int32)">
+            <summary>尝试启动服务，失败时返回 false 并给出原因，不抛异常。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.TryStart(System.String@,System.Int32,System.Net.IPAddress)">
+            <summary>尝试启动服务，失败时返回 false 并给出原因，不抛异常。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.TryStart(System.String@,System.Int32,System.Net.IPAddress,System.String)">
+            <summary>尝试启动服务，失败时返回 false 并给出原因，不抛异常。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Stop">
+            <summary>停止服务。可在任意线程调用，重复调用安全。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.SetAccessToken(System.String)">
+            <summary>运行中动态设置/清除访问令牌。传 null 或空字符串表示不校验。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.GetBaseUrl">
+            <summary>返回当前服务根地址，例如 http://127.0.0.1:10119/；未运行时返回 null。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Register(System.String,System.Func{System.Object},System.String)">
+            <summary>
+            注册一个动态变量。每次 HTTP 查询都会调用 <paramref name="getter"/>，因此能读到最新值。
+            getter 应快速返回；抛出的异常会被记录为 error 字段，不会导致宿主崩溃。
+            </summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Register``1(System.String,System.Func{``0},System.String)">
+            <summary>注册一个动态变量，类型信息取自泛型参数。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Register(System.String,System.Object,System.String)">
+            <summary>
+            注册一个值快照。<paramref name="value"/> 为引用类型时，每次查询都会序列化它的当前状态；
+            为值类型时，保存的是注册瞬间的副本。需要持续变化的数值请使用委托重载。
+            </summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.RegisterStatic(System.Type,System.String)">
+            <summary>
+            暴露某个类型的 public 静态字段和静态属性（每次查询实时读取）。
+            可用于静态类，例如 RegisterStatic(typeof(AppState))。
+            成员可用 <see cref="T:WebHelp.WebHelpExposeAttribute"/> 指定对外名称和描述。
+            </summary>
+            <param name="staticType">要暴露的类型，不能为 null。</param>
+            <param name="namePrefix">变量名前缀，例如 "app" 得到 "app.Counter"；为 null 时直接使用成员名。</param>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.RegisterStatic``1(System.String)">
+            <summary>
+            暴露某个类型的 public 静态字段和静态属性。
+            注意：静态类不能作为泛型参数，静态类请使用 RegisterStatic(typeof(...))。
+            </summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.RegisterObject(System.Object,System.String)">
+            <summary>
+            暴露一个实例对象的 public 字段和属性（每次查询实时读取）。
+            该对象会被注册表强引用，不再需要时请调用 <see cref="M:WebHelp.WebHelpApi.Unregister(System.String)"/> 或 <see cref="M:WebHelp.WebHelpApi.Clear"/>。
+            </summary>
+            <param name="target">实例对象。</param>
+            <param name="namePrefix">变量名前缀，例如 "plc" 得到 "plc.Connected"。</param>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Unregister(System.String)">
+            <summary>删除一个变量。不存在时返回 false。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.Clear">
+            <summary>删除全部变量。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.GetVariableNames">
+            <summary>返回当前已注册的全部变量名（按名称排序）。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpApi.TryGetValue(System.String,System.Object@,System.String@)">
+            <summary>在进程内按名称读取变量值（不经过 HTTP）。</summary>
+        </member>
+        <member name="T:WebHelp.WebHelpExposeAttribute">
+            <summary>
+            可选特性：用于给通过 <see cref="M:WebHelp.WebHelpApi.RegisterStatic(System.Type,System.String)"/> /
+            <see cref="M:WebHelp.WebHelpApi.RegisterObject(System.Object,System.String)"/> 注册的字段或属性指定对外名称和描述。
+            不标注时，对外名称默认为“前缀.成员名”。
+            </summary>
+        </member>
+        <member name="M:WebHelp.WebHelpExposeAttribute.#ctor">
+            <summary>创建特性实例，对外名称使用成员原名。</summary>
+        </member>
+        <member name="M:WebHelp.WebHelpExposeAttribute.#ctor(System.String)">
+            <summary>创建特性实例，并指定对外名称。</summary>
+            <param name="name">对外暴露的变量名，指定后不再拼接前缀。</param>
+        </member>
+        <member name="P:WebHelp.WebHelpExposeAttribute.Name">
+            <summary>对外暴露的变量名；为空时使用“前缀.成员名”。</summary>
+        </member>
+        <member name="P:WebHelp.WebHelpExposeAttribute.Description">
+            <summary>可选描述，会出现在变量表中。</summary>
+        </member>
+    </members>
+</doc>

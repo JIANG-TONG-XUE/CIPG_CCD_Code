@@ -231,7 +231,7 @@ namespace EvtApp.Controller.Drivers
         [Param("WorkSn", DataType.String, "", Description = "工作中心编码")]
         [Param("ProgramName", DataType.String, "", Description = "程序文件名")]
         [Param("ProSn", DataType.String, "", Description = "产品SN")]
-        [Param("Result", DataType.String, "", Description = "结果")]
+        [Param("Result", DataType.String, "", Description = "结果,OK/NG，非检测类设备默认传OK")]
         [Param("OpTime", DataType.DateTime, "", Description = "操作时间")]
         [Param("OpUser", DataType.String, "", Description = "操作人")]
         [Param("DataAuth", DataType.String, "1001", Description = "组织机构/工厂")]
@@ -1003,6 +1003,7 @@ namespace EvtApp.Controller.Drivers
             }
         }
 
+
         [DriverHandler("QueryAndonAlarmInfo", "设备查询预警状态")]
         [Param("WORKCENTER", DataType.String, "", Description = "工作中心名称(必填)")]
         public IDriverHandlerResult QueryAndonAlarmInfo(
@@ -1038,5 +1039,63 @@ namespace EvtApp.Controller.Drivers
             }
         }
 
+
+
+        [DriverHandler("QueryProductComponentInfo", "查询产品组件信息")]
+        [Param("KEYP_SN", DataType.String, "", Description = "组件SN(必填)")]
+        [Param("LIMIT", DataType.String, 20, Description = "单页记录数，默认20")]
+        [Param("PAGE", DataType.String, 1, Description = "查询页索引，默认1")]
+        [Param("IS_VALID", DataType.String, "Y", Description = "是否有效，Y/N")]
+        [Param("Token", DataType.String, "", Description = "Token")]
+        public IDriverHandlerResult QueryProductComponentInfo(
+                 ParamValue KEYP_SN,
+                 ParamValue LIMIT,
+                 ParamValue PAGE,
+                 ParamValue IS_VALID,
+                 ParamValue Token)
+        {
+            string ret = "调用接口失败>>查询产品组件信息。";
+            try
+            {
+
+
+                // 设置默认值
+                string limit = LIMIT?.Val<string>() ?? "20";
+                string page = PAGE?.Val<string>() ?? "1";
+                string isValid = IS_VALID?.Val<string>() ?? "Y";
+                 string keySn = KEYP_SN?.Val<string>() ?? "Y";
+                string token = Token?.Val<string>();
+
+                // 2. 构建请求数据
+                var requestData = new
+                {
+                    limit = limit,
+                    keypSn = keySn,
+                    page = page,
+                    isValid = isValid
+                };
+
+                string jsonData = JsonConvert.SerializeObject(requestData);
+                Log.LogInfo("[WebApi]方法（QueryProductComponentInfo）请求数据：" + jsonData + "token" + token );
+
+                // 3. 调用接口（带Token）
+                var res = UtilsTools.PostApiWithTokenTLS_12(
+                    UrlBase + "n2base/api/v1/wisform/adapter/open/data_center/Production/wipKeypInfo/query",
+                    jsonData,
+                    token);
+
+                ret = JsonConvert.SerializeObject(res);
+                Log.LogInfo("[WebApi]方法（QueryProductComponentInfo）结果：" + ret);
+
+                return new DriverHandlerResult(true, res);
+            }
+            catch (Exception ex)
+            {
+                ret += ex.ToString();
+                Log.LogError("[WebApi]方法（QueryProductComponentInfo）异常：" + ex.ToString());
+                MessageBox.Show("QueryProductComponentInfo：" + ex.ToString());
+                return new DriverHandlerResult(false, ret);
+            }
+        }
     }
 }
